@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="900" height="560" fill="#ffffff"/>
+  <text x="450" y="36" text-anchor="middle" font-size="22" font-weight="600" fill="#1b1d1f">Board detection at boot (board.cpp)</text>
+
+  <!-- step 1 -->
+  <rect x="300" y="60" width="300" height="64" rx="8" fill="#eef3fb" stroke="#185fa5"/>
+  <text x="450" y="86" text-anchor="middle" font-size="15" font-weight="600" fill="#0c447c">1. Probe I2C 0x15 on GPIO33/32</text>
+  <text x="450" y="108" text-anchor="middle" font-size="13" fill="#185fa5">reset CST820 on GPIO25 first</text>
+
+  <line x1="600" y1="92" x2="680" y2="92" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="640" y="84" text-anchor="middle" font-size="12" fill="#444">ACK</text>
+  <rect x="684" y="60" width="196" height="64" rx="8" fill="#e1f5ee" stroke="#0f6e56"/>
+  <text x="782" y="86" text-anchor="middle" font-size="15" font-weight="600" fill="#085041">ESP32-2432S024C</text>
+  <text x="782" y="108" text-anchor="middle" font-size="13" fill="#0f6e56">capacitive, backlight 27</text>
+
+  <line x1="450" y1="124" x2="450" y2="170" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="462" y="152" font-size="12" fill="#444">no answer</text>
+
+  <!-- step 2 -->
+  <rect x="300" y="174" width="300" height="64" rx="8" fill="#eef3fb" stroke="#185fa5"/>
+  <text x="450" y="200" text-anchor="middle" font-size="15" font-weight="600" fill="#0c447c">2. Read XPT2046 temp channel</text>
+  <text x="450" y="222" text-anchor="middle" font-size="13" fill="#185fa5">bit-banged on 25 / 32 / 39 / 33</text>
+
+  <line x1="600" y1="206" x2="680" y2="206" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="640" y="198" text-anchor="middle" font-size="12" fill="#444">steady</text>
+  <rect x="684" y="174" width="196" height="64" rx="8" fill="#e1f5ee" stroke="#0f6e56"/>
+  <text x="782" y="200" text-anchor="middle" font-size="15" font-weight="600" fill="#085041">028R wiring</text>
+  <text x="782" y="222" text-anchor="middle" font-size="13" fill="#0f6e56">own touch bus, backlight 21</text>
+
+  <line x1="450" y1="238" x2="450" y2="284" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="462" y="266" font-size="12" fill="#444">reads 0 / 4095</text>
+
+  <rect x="300" y="288" width="300" height="64" rx="8" fill="#e1f5ee" stroke="#0f6e56"/>
+  <text x="450" y="314" text-anchor="middle" font-size="15" font-weight="600" fill="#085041">024R wiring</text>
+  <text x="450" y="336" text-anchor="middle" font-size="13" fill="#0f6e56">touch on display bus, backlight 27 + 21</text>
+
+  <!-- pin table -->
+  <text x="40" y="400" font-size="15" font-weight="600" fill="#1b1d1f">Pins</text>
+  <g font-size="13" fill="#1b1d1f">
+    <text x="40"  y="426" font-weight="600">Function</text>
+    <text x="250" y="426" font-weight="600">024R</text>
+    <text x="470" y="426" font-weight="600">024C</text>
+    <text x="690" y="426" font-weight="600">028R wiring</text>
+    <line x1="40" y1="434" x2="860" y2="434" stroke="#b3b3b3"/>
+    <text x="40" y="456">Display SPI</text>
+    <text x="250" y="456">MISO 12, MOSI 13, SCK 14, CS 15, DC 2 (all boards)</text>
+    <text x="40" y="480">Touch</text>
+    <text x="250" y="480">XPT2046, CS 33 (shared)</text><text x="470" y="480">CST820 SDA33 SCL32</text><text x="690" y="480">XPT2046 25/32/39/33</text>
+    <text x="40" y="504">Touch reset / IRQ</text>
+    <text x="250" y="504">-</text><text x="470" y="504">RST 25, INT 21</text><text x="690" y="504">IRQ 36</text>
+    <text x="40" y="528">Backlight</text>
+    <text x="250" y="528">27 (+21 driven)</text><text x="470" y="528">27</text><text x="690" y="528">21</text>
+  </g>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker></defs>
+</svg>

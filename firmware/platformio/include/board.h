@@ -1,0 +1,23 @@
+#pragma once
+#include "app.h"
+
+// One firmware, three Cheap Yellow Display variants, detected at boot:
+//   ESP32-2432S024R : 2.4", XPT2046 resistive on the display's SPI bus, ILI9341, backlight 27
+//   ESP32-2432S024C : 2.4", CST820 capacitive (I2C 0x15, SDA 33 / SCL 32), ILI9341 or ST7789, backlight 27
+//   ESP32-2432S028R : 2.8", XPT2046 resistive on its own SPI bus (25/32/39/33), ILI9341 (some ST7789), backlight 21
+enum BoardType { BOARD_24R, BOARD_24C, BOARD_28R };
+enum PanelType { PANEL_ILI9341, PANEL_ST7789 };
+extern BoardType g_board;
+extern PanelType g_panelType;
+extern int       g_blPin;    // backlight GPIO for this board
+
+void boardDetect();          // call BEFORE tft.init(): identifies the board, turns the backlight on
+void boardPanelSetup();      // call AFTER  tft.init(): panel type, inversion, touch bus
+bool boardReadTouch(int& x, int& y, uint16_t* rawX = nullptr, uint16_t* rawY = nullptr);
+void boardBacklight(bool on);
+const char* boardName();
+
+// Resistive touch calibration (2.4" R and 2.8" R). Stored in flash per board,
+// so every board variant maps correctly whatever its touch panel wiring.
+bool boardNeedsCalibration();   // resistive board with no saved calibration
+void boardCalibrate();          // 3-tap calibration screen; saves the result
