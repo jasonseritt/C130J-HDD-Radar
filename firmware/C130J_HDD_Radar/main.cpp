@@ -197,7 +197,6 @@ static bool wifiSetup(bool forcePortal) {
 
   WiFiManagerParameter hdr("<hr><h3>Radar settings</h3><p>Starts at Little Rock AFB. Tip: get your own latitude/longitude "
                            "by long-pressing your house in Google Maps.</p>");
-  WiFiManagerParameter ftr("<hr><p><a href='/factoryreset'>Factory reset (erase everything)...</a></p>");
   WiFiManagerParameter pLat("lat", "Latitude (decimal degrees)", bLat, 15);
   WiFiManagerParameter pLon("lon", "Longitude (decimal degrees, west is negative)", bLon, 15);
   WiFiManagerParameter pHdg("hdg", "Display heading: direction at the top of the screen (0-359)", bHdg, 7);
@@ -214,7 +213,6 @@ static bool wifiSetup(bool forcePortal) {
   wm.addParameter(&pSwp);
   wm.addParameter(&pUpd);
   wm.addParameter(&pFeed);
-  wm.addParameter(&ftr);
 
   wm.setTitle("C-130J HDD Radar " FW_VERSION);
   std::vector<const char*> menu = { "wifi", "info", "update", "custom" };   // "update" = upload a new .bin (needs the OTA partition scheme)

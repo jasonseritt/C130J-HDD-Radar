@@ -72,7 +72,7 @@
 #define TZ_STRING            "CST6CDT,M3.2.0,M11.1.0"   // POSIX TZ, used for the Christmas schedule
 
 // ---------- Software updates ----------
-#define FW_VERSION           "1.1.0"   // bump this to release; units offer the update at power-up
+#define FW_VERSION           "1.1.1"   // bump this to release; units offer the update at power-up
 #define UPDATE_URL           "https://jasonseritt.github.io/C130J-HDD-Radar/update.json"
 #define UPDATE_PROMPT_S      10        // the update installs by itself after this unless SKIP is tapped
 

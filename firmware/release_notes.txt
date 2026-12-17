@@ -1,1 +1,1 @@
-Automatic backup feed, setup page fixes, and software updates at power-up.
+Removes the dead factory-reset link on the WiFi page (use the main menu button).
