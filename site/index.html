@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C-130J HDD Radar – CMDU-style ADS-B traffic display</title>
+<meta name="description" content="An ESP32 touchscreen ornament that shows live ADS-B traffic near you in the style of the C-130J head-down display. Flash it from your browser and 3D-print the case.">
+<!-- ESP Web Tools 10.5.2 (Apache-2.0) and B612 fonts (OFL) are bundled with the site -->
+<script type="module" src="vendor/esp-web-tools/install-button.js"></script>
+<style>
+  @font-face { font-family: "B612"; src: url(fonts/B612-Regular.ttf); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "B612"; src: url(fonts/B612-Bold.ttf); font-weight: 700; font-display: swap; }
+  @font-face { font-family: "B612 Mono"; src: url(fonts/B612Mono-Regular.ttf); font-display: swap; }
+  :root {
+    --bg: #05080a; --panel: #0b1114; --line: #1d2a30; --text: #d9e2e6; --dim: #8a9aa1;
+    --cyan: #19e3ff; --green: #39ff6a; --amber: #ffb020; --magenta: #ff3df5;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "B612", system-ui, sans-serif; }
+  a { color: var(--cyan); }
+  code, .mono { font-family: "B612 Mono", ui-monospace, monospace; font-size: .92em; }
+  code { background: #0f1a1f; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--green); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 22px; }
+
+  header { border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #0a1216, var(--bg)); }
+  .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; padding: 56px 0 48px; }
+  .eyebrow { color: var(--cyan); letter-spacing: .18em; font-size: 13px; text-transform: uppercase; }
+  h1 { font-size: clamp(32px, 5vw, 50px); line-height: 1.08; margin: 10px 0 16px; letter-spacing: -.01em; }
+  h1 span { color: var(--green); }
+  .lede { color: var(--dim); font-size: 18px; max-width: 34em; }
+  .hero img { width: 100%; max-width: 340px; justify-self: center; border-radius: 14px; border: 1px solid var(--line);
+              box-shadow: 0 0 0 10px #0d1418, 0 24px 60px rgba(0,0,0,.6); }
+  .cta { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 26px; align-items: center; }
+  .btn { display: inline-block; padding: 11px 20px; border-radius: 8px; border: 1px solid var(--cyan); color: var(--cyan);
+         text-decoration: none; font-weight: 700; letter-spacing: .03em; }
+  .btn.solid { background: var(--cyan); color: #001014; }
+  .ver { color: var(--dim); font-size: 13px; }
+
+  nav.toc { position: sticky; top: 0; z-index: 5; background: rgba(5,8,10,.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  nav.toc .wrap { display: flex; gap: 22px; overflow-x: auto; padding-top: 12px; padding-bottom: 12px; }
+  nav.toc a { color: var(--dim); text-decoration: none; font-size: 14px; white-space: nowrap; }
+  nav.toc a:hover { color: var(--cyan); }
+
+  section { padding: 56px 0; border-bottom: 1px solid var(--line); }
+  h2 { font-size: 28px; margin: 0 0 6px; }
+  h2 small { display: block; color: var(--cyan); font-size: 12px; letter-spacing: .2em; margin-bottom: 6px; }
+  h3 { font-size: 18px; margin: 26px 0 8px; color: var(--green); }
+  p { margin: 10px 0; }
+  .muted { color: var(--dim); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .card h3 { margin-top: 0; }
+  figure { margin: 22px 0; }
+  figure img { width: 100%; border-radius: 10px; border: 1px solid var(--line); background: #000; }
+  figcaption { color: var(--dim); font-size: 14px; margin-top: 8px; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 14px 0; }
+  ol.steps > li { counter-increment: s; position: relative; padding: 2px 0 14px 46px; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
+                          border: 1px solid var(--cyan); color: var(--cyan); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  ul { padding-left: 20px; }
+  li { margin: 4px 0; }
+  .flash-box { background: var(--panel); border: 1px solid var(--cyan); border-radius: 14px; padding: 26px; margin-top: 18px; }
+  esp-web-install-button button[slot="activate"] { font: 700 16px "B612", sans-serif; padding: 13px 26px; border-radius: 8px;
+         border: 0; background: var(--green); color: #00150a; cursor: pointer; letter-spacing: .03em; }
+  .unsupported { color: var(--amber); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td, th { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 400; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  .dl a { font-weight: 700; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim); margin-left: 6px; }
+  .note { border-left: 3px solid var(--amber); padding: 4px 0 4px 14px; color: var(--text); margin: 16px 0; }
+  footer { padding: 36px 0 60px; color: var(--dim); font-size: 14px; }
+  @media (max-width: 820px) {
+    .hero, .grid2, .grid3 { grid-template-columns: 1fr; }
+    .hero { padding-top: 36px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hero">
+    <div>
+      <div class="eyebrow">ESP32 · ADS-B · 3D printed · Holiday edition 2026</div>
+      <h1>C-130J <span>HDD Radar</span></h1>
+      <p class="lede">A tree-ornament-sized tribute to the C-130J head-down display. It shows real aircraft flying near you, live from ADS-B,
+        drawn with TCAS-style symbology on a 2.4" touchscreen, in a printed bezel modeled on the CMDU. This year's holiday edition is the <b>Santa Tracker</b> ornament: Santa drops in through December.</p>
+      <div class="cta">
+        <a class="btn solid" href="#flash">Flash from your browser</a>
+        <a class="btn" href="#case">Print the case</a>
+        <a class="btn" href="https://github.com/jasonseritt/C130J-HDD-Radar">Source on GitHub</a>
+      </div>
+      <p class="ver mono">Firmware @VERSION@</p>
+    </div>
+    <img src="images/boot.png" alt="The power-up page on the display, styled after the CMDU self-test, reading HAPPY HOLIDAYS 2026">
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#what">What it does</a><a href="#parts">Parts</a><a href="#flash">Flash</a><a href="#setup">Setup</a>
+  <a href="#use">Using it</a><a href="#case">Case</a><a href="#downloads">Downloads</a><a href="#updates">Updates &amp; security</a>
+</div></nav>
+
+<main>
+
+<section id="what"><div class="wrap">
+  <h2><small>OVERVIEW</small>What it does</h2>
+  <figure><img src="images/radar_screens.png" alt="Three radar screens: ARC format, ROSE format, and demo mode with traffic"><figcaption>ARC and ROSE formats with live traffic. Height above or below you in hundreds of feet, climb and descent arrows, short ghost trails.</figcaption></figure>
+  <div class="grid3">
+    <div class="card"><h3>Live traffic</h3><p class="muted">Aircraft near you from the community ADS-B networks, refreshed every 15 seconds, with automatic fallback to a backup feed if one is busy.</p></div>
+    <div class="card"><h3>Looks the part</h3><p class="muted">CMDU-style power-up page, ARC and ROSE formats, sweep line, TCAS-style other / proximate / alert symbols and an emergency-squawk highlight.</p></div>
+    <div class="card"><h3>Holiday mode</h3><p class="muted">Tap the top of the screen and Santa flies through with his reindeer. Snow in December, extra flyovers on Christmas Eve. Tap anywhere else for a surprise.</p></div>
+  </div>
+  <figure style="max-width:560px"><img src="images/santa.png" alt="Santa's sleigh and reindeer crossing the radar display"><figcaption>NORAD is tracking.</figcaption></figure>
+</div></section>
+
+<section id="parts"><div class="wrap">
+  <h2><small>BILL OF MATERIALS</small>Parts</h2>
+  <table>
+    <tr><th>Part</th><th>Notes</th></tr>
+    <tr><td>ESP32 "Cheap Yellow Display", 2.4"</td><td><span class="mono">ESP32-2432S024R</span> (resistive touch) or <span class="mono">ESP32-2432S024C</span> (capacitive).
+      Some listings sold as <span class="mono">2432S028R</span> are actually the 2.4" board and work too. One firmware detects which board it's on.</td></tr>
+    <tr><td>USB cable and phone charger</td><td>For power, and a data-capable cable (not charge-only) for flashing.</td></tr>
+    <tr><td>3D-printed case</td><td>Two parts that snap together. PLA or PETG. See <a href="#case">Case</a>.</td></tr>
+    <tr><td>String or ribbon</td><td>Through the ring on top if it's going on the tree.</td></tr>
+  </table>
+  <p class="muted">Other CYD sizes and clones may work but haven't been tested; the case is modeled on the 2.4" board.</p>
+</div></section>
+
+<section id="flash"><div class="wrap">
+  <h2><small>INSTALL</small>Flash from your browser</h2>
+  <p>No Arduino IDE needed. This uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a> in Chrome or Edge on a computer.</p>
+  <div class="flash-box">
+    <ol class="steps">
+      <li>Plug the board into this computer with a data USB cable.</li>
+      <li>Click <b>Install</b>, pick the board's serial port (often <span class="mono">USB-SERIAL CH340</span> or <span class="mono">CP210x</span>), and confirm.
+        Choose <b>erase</b> for a new board.</li>
+      <li>Wait about a minute. The board restarts into the power-up page.</li>
+    </ol>
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate">INSTALL</button>
+      <span slot="unsupported" class="unsupported">Your browser can't flash boards. Use Chrome or Edge on a Windows, Mac, Linux or ChromeOS computer.</span>
+      <span slot="not-allowed" class="unsupported">This page has to be opened over https to flash.</span>
+    </esp-web-install-button>
+    <p class="muted" style="margin-top:16px">Version <span class="mono">@VERSION@</span>.
+      If no port shows up, install the board's USB driver (<a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html">CH340</a> or
+      <a href="https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers">CP210x</a>) and try again. If it won't connect, hold the board's
+      <b>BOOT</b> button while clicking Install and let go once it starts.</p>
+  </div>
+  <p class="muted">Prefer to build it yourself? The <a href="https://github.com/jasonseritt/C130J-HDD-Radar/tree/main/firmware">firmware folder</a>
+    has the Arduino sketch and a PlatformIO config, with setup notes.</p>
+</div></section>
+
+<section id="setup"><div class="wrap grid2">
+  <div>
+    <h2><small>PREFLIGHT</small>First setup</h2>
+    <ol class="steps">
+      <li><b>Plug it into any USB charger.</b> The power-up page plays, then a new board asks you to tap three crosshairs to calibrate the touchscreen (resistive boards only).</li>
+      <li><b>Connect it to WiFi</b> for live traffic. On your phone, join the network <code>C130J-HDD-SETUP</code>. The setup page opens (or browse to <code>192.168.4.1</code>). Pick your home WiFi and enter its password.</li>
+      <li><b>Enter your location</b> on the same page. It starts at Little Rock AFB. Long-press your house in Google Maps to copy your latitude and longitude. Tap <b>Save</b>.</li>
+      <li><b>No WiFi?</b> Tap the screen on the setup page for demo mode: simulated traffic, including a C-130 in the pattern. It remembers the choice.</li>
+    </ol>
+    <p class="note">Works with normal 2.4 GHz home WiFi. Work or guest networks with a sign-in page won't connect.</p>
+  </div>
+  <div>
+    <figure style="max-width:300px;margin-top:40px"><img src="images/setup.png" alt="The setup instructions screen shown on the display"><figcaption>The screen shown while the setup network is up.</figcaption></figure>
+    <h3>Change settings later</h3>
+    <p>Hold a finger on the screen during the power-up page until the cyan bar fills. The setup page opens again with
+      location, heading, range, ARC/ROSE format, sweep style, updates on/off, the ADS-B feed and a factory reset.
+      Keep holding until the amber bar fills to recalibrate the touchscreen too.</p>
+  </div>
+</div></section>
+
+<section id="use"><div class="wrap">
+  <h2><small>CROSS-CHECK</small>Reading the display</h2>
+  <div class="grid2">
+    <table>
+      <tr><th>Symbol</th><th>Meaning</th></tr>
+      <tr><td>Hollow cyan diamond</td><td>Other traffic</td></tr>
+      <tr><td>Solid cyan diamond</td><td>Nearby: within 6 NM and under 4,000 ft</td></tr>
+      <tr><td>Amber circle</td><td>Close and low: within 3 NM, under 2,000 ft</td></tr>
+      <tr><td>Red square</td><td>Emergency squawk (7500 / 7600 / 7700)</td></tr>
+      <tr><td><span class="mono">+25</span></td><td>Height above you in hundreds of feet (+25 = 2,500 ft)</td></tr>
+      <tr><td>Arrow</td><td>Climbing or descending</td></tr>
+      <tr><td>Dots behind</td><td>Where it's been recently</td></tr>
+    </table>
+    <div>
+      <p>Across the top: <b>RNG</b> is the range in nautical miles, <b>TFC</b> the aircraft count, then Zulu time. Across the bottom: the closest aircraft.</p>
+      <p><b>Tap the top of the screen</b> (by the heading box) for Santa. <b>Tap anywhere else</b> and… you'll see. It recovers in 5 seconds.</p>
+      <p class="muted">For fun only. Not for navigation or traffic avoidance. Coverage depends on volunteer receivers near you.</p>
+    </div>
+  </div>
+  <figure><img src="images/sweep_paint.png" alt="Sweep line passing over targets, which briefly flash white"><figcaption>Optional sweep: a single line, or a scan marker on the outer arc. Targets flash as it passes.</figcaption></figure>
+</div></section>
+
+<section id="case"><div class="wrap">
+  <h2><small>HARDWARE</small>3D-printed case</h2>
+  <figure><img src="images/case_preview.png" alt="Rendered front and back of the CMDU-style bezel case"><figcaption>CMDU-style bezel with hex screw heads, an inclinometer above the screen and a ring on top for hanging.</figcaption></figure>
+  <div class="grid2">
+    <div>
+      <h3>Printing</h3>
+      <ul>
+        <li><b>Front</b>: print face-down on the bed. <b>Back</b>: print plate-down. No supports.</li>
+        <li>Use a 0.4 mm nozzle. The snap ridges are fine detail and don't form properly with a 0.6 mm nozzle.</li>
+        <li>Print the two small <b>TEST</b> parts first to check the window and snap fit on your printer.</li>
+        <li>The board drops into the front, the back snaps on, and the USB port stays reachable through the bottom.</li>
+      </ul>
+    </div>
+    <div>
+      <figure style="margin-top:10px"><img src="images/case_detail.png" alt="Close-up of the inclinometer and hex screw details on the bezel"></figure>
+      <p class="muted">Modeled in CadQuery from a measured ESP32-2432S024 board. The script is in the repo if you want to adjust clearances.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="downloads"><div class="wrap dl">
+  <h2><small>FILES</small>Downloads</h2>
+  <table>
+    <tr><th>File</th><th>What it is</th></tr>
+    <tr><td><a href="downloads/C130J_HDD_Radar_STL.zip">STL files (zip)</a></td><td>Front, back and the two test pieces, ready to slice</td></tr>
+    <tr><td><a href="downloads/PRINT_1_front_facedown.stl">PRINT_1_front_facedown.stl</a></td><td>Front bezel</td></tr>
+    <tr><td><a href="downloads/PRINT_2_back_platedown.stl">PRINT_2_back_platedown.stl</a></td><td>Back plate with hanging ring</td></tr>
+    <tr><td><a href="downloads/TEST_snap_frame.stl">TEST_snap_frame.stl</a> · <a href="downloads/TEST_window_plate.stl">TEST_window_plate.stl</a></td><td>Quick fit tests</td></tr>
+    <tr><td><a href="downloads/C130J_HDD_Radar_STEP.zip">STEP files (zip)</a></td><td>For editing in Fusion, Onshape, FreeCAD, etc.</td></tr>
+    <tr><td><a href="firmware/C130J_HDD_Radar_full.bin">C130J_HDD_Radar_full.bin</a><span class="tag mono">@VERSION@</span></td><td>Complete flash image (write at offset 0x0 with esptool)</td></tr>
+    <tr><td><a href="firmware/C130J_HDD_Radar.bin">C130J_HDD_Radar.bin</a><span class="tag mono">@VERSION@</span></td><td>App only, for the setup page's <b>Update</b> button</td></tr>
+    <tr><td><a href="https://github.com/jasonseritt/C130J-HDD-Radar">Source code</a></td><td>Firmware, case model script and docs (MIT license)</td></tr>
+  </table>
+</div></section>
+
+<section id="updates"><div class="wrap grid2">
+  <div>
+    <h2><small>MAINTENANCE</small>Software updates</h2>
+    <p>Once at each power-up, a unit on WiFi checks this site for a newer version. If there is one, it shows what changed and installs it
+      after 10 seconds unless you tap <b>Skip</b>. Settings and calibration are kept.</p>
+    <ul>
+      <li>Updates are signed. A unit only installs firmware whose signature matches the project key built into it, and checks the download before switching to it.</li>
+      <li>New firmware has to prove itself by reaching the internet or running for two minutes. If it fails before then, the unit goes back to the previous version on its own.</li>
+      <li>Turn updates off on the setup page if you'd rather it never change.</li>
+    </ul>
+  </div>
+  <div>
+    <h2><small>PRIVACY</small>Security</h2>
+    <ul>
+      <li>Receive-only. It downloads public flight data and, at power-up, this site's update file, all over HTTPS.</li>
+      <li>The only thing it sends is the location you enter, so the feed can return nearby traffic.</li>
+      <li>No camera, microphone, accounts or open ports. Your WiFi password stays on the device.</li>
+      <li>The setup network only runs during first setup, or when someone holds the screen at power-up, and closes after 3 minutes.</li>
+      <li>Keep it off government and work networks. Demo mode runs with WiFi off.</li>
+    </ul>
+  </div>
+</div></section>
+
+</main>
+
+<footer><div class="wrap">
+  <p>Concept and design by Jason Seritt. Firmware and case released under the MIT license.</p>
+  <p>Traffic data from the community networks <a href="https://adsb.lol">adsb.lol</a> and <a href="https://adsb.fi">adsb.fi</a> (non-commercial use).
+    Consider <a href="https://adsb.lol/feed">feeding</a> one of them if you have a receiver.</p>
+  <p>A fan-made tribute. Not affiliated with or endorsed by Lockheed Martin, the U.S. Air Force or NORAD. Not for navigation.</p>
+</div></footer>
+
+</body>
+</html>
