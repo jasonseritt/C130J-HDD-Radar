@@ -238,11 +238,15 @@ static long mapClamp(long v, long a, long b, long w) {
   return constrain(map(v, a, b, 0, w - 1), 0L, w - 1);
 }
 
+static uint16_t s_lastZ = 0;        // pressure from the last touch check, read the same way the threshold sees it
+
 static bool readResistiveRaw(uint16_t& rx, uint16_t& ry) {
   if (g_board == BOARD_28R) return readXpt28(rx, ry);
   if (tft.getTouchRawZ() < s_zThresh) return false;
   delay(2);
-  if (tft.getTouchRawZ() < s_zThresh) return false;   // debounce noise
+  uint16_t z = tft.getTouchRawZ();                     // debounce noise
+  if (z < s_zThresh) return false;
+  s_lastZ = z;                                         // (Z read after X/Y reads lower, so keep this one)
   tft.getTouchRaw(&rx, &ry);
   return true;
 }
@@ -354,7 +358,7 @@ void boardCalibrate() {
     while (millis() - t < 400) {
       if (!readResistiveRaw(a, b)) { delay(10); continue; }
       t = millis();
-      uint16_t z = g_board == BOARD_24R ? tft.getTouchRawZ() : 0;
+      uint16_t z = g_board == BOARD_24R ? s_lastZ : 0;
       if (millis() - lastLog > 500) {
         lastLog = millis();
         Serial.printf("[touch] waiting for release: raw x=%u y=%u z=%u\n", a, b, z);

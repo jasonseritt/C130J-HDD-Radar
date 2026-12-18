@@ -1,1 +1,1 @@
-Touchscreens that rest half-pressed are detected and adjusted; a stuck screen no longer locks the unit.
+Fixes the half-pressed touchscreen adjustment from 1.1.2.
