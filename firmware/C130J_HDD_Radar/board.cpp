@@ -20,6 +20,10 @@
 // screen = a * raw + b, per axis; swap = screen X comes from the raw Y channel
 struct TouchCal { bool valid; bool swap; float ax, bx, ay, by; };
 static TouchCal s_cal = { false, false, 0, 0, 0, 0 };
+// Pressure that counts as a touch (2.4" R). Normally TOUCH_Z_THRESHOLD; a panel
+// that rests "half-pressed" gets its own value, learned during calibration.
+static uint16_t s_zThresh = TOUCH_Z_THRESHOLD;
+static bool     s_zLearned = false;
 
 static void calLoad() {
   Preferences p; p.begin("hdd", true);
@@ -27,7 +31,9 @@ static void calLoad() {
   s_cal.swap  = p.getBool("tc_sw", false);
   s_cal.ax = p.getFloat("tc_ax", 0); s_cal.bx = p.getFloat("tc_bx", 0);
   s_cal.ay = p.getFloat("tc_ay", 0); s_cal.by = p.getFloat("tc_by", 0);
+  s_zThresh = p.getUShort("tc_z", TOUCH_Z_THRESHOLD);
   p.end();
+  if (s_zThresh != TOUCH_Z_THRESHOLD) Serial.printf("[touch] panel pressure threshold %u (learned)\n", s_zThresh);
 }
 
 static void calSave() {
@@ -234,14 +240,19 @@ static long mapClamp(long v, long a, long b, long w) {
 
 static bool readResistiveRaw(uint16_t& rx, uint16_t& ry) {
   if (g_board == BOARD_28R) return readXpt28(rx, ry);
-  if (tft.getTouchRawZ() < TOUCH_Z_THRESHOLD) return false;
+  if (tft.getTouchRawZ() < s_zThresh) return false;
   delay(2);
-  if (tft.getTouchRawZ() < TOUCH_Z_THRESHOLD) return false;   // debounce noise
+  if (tft.getTouchRawZ() < s_zThresh) return false;   // debounce noise
   tft.getTouchRaw(&rx, &ry);
   return true;
 }
 
+static bool s_touchFault = false;   // panel reads "pressed" non-stop: ignore it
+bool boardTouchFault() { return s_touchFault; }
+bool boardTouchAdjusted() { return s_zLearned; }
+
 bool boardReadTouch(int& sx, int& sy, uint16_t* rawX, uint16_t* rawY) {
+  if (s_touchFault) return false;
   long x, y;
   uint16_t rx = 0, ry = 0;
   if (g_board == BOARD_24C) {
@@ -265,9 +276,9 @@ bool boardReadTouch(int& sx, int& sy, uint16_t* rawX, uint16_t* rawY) {
     if (T28_INVERT_X) x = 239 - x;
     if (T28_INVERT_Y) y = 319 - y;
   } else {
-    if (tft.getTouchRawZ() < TOUCH_Z_THRESHOLD) return false;
+    if (tft.getTouchRawZ() < s_zThresh) return false;
     delay(2);
-    if (tft.getTouchRawZ() < TOUCH_Z_THRESHOLD) return false;   // debounce noise
+    if (tft.getTouchRawZ() < s_zThresh) return false;   // debounce noise
     tft.getTouchRaw(&rx, &ry);
     long a = rx, b = ry;
     if (TOUCH_SWAP_XY) { long t = a; a = b; b = t; }
@@ -331,8 +342,61 @@ void boardCalibrate() {
   tft.drawString("Tap the centre of each +", 120, 156, 2);
   tft.drawString("(a stylus works best)", 120, 176, 2);
   {                                               // the boot-hold finger may still be down
-    uint16_t a, b; uint32_t t = millis();
-    while (millis() - t < 400) { if (readResistiveRaw(a, b)) t = millis(); delay(10); }
+    // Wait for the screen to read "not touched". Some 2.4" R panels rest
+    // half-pressed (raw Z ~1400 untouched where a normal panel reads ~50).
+    // If the pressure sits steady for 8 s with nobody touching, learn it as
+    // this panel's resting level and raise its threshold above it. If the
+    // screen never lets go at all, run without touch rather than hang here.
+    uint16_t a, b;
+    uint32_t t = millis(), start = millis(), lastLog = 0, steadySince = millis();
+    uint16_t zMin = 0xFFFF, zMax = 0;
+    bool shown = false;
+    while (millis() - t < 400) {
+      if (!readResistiveRaw(a, b)) { delay(10); continue; }
+      t = millis();
+      uint16_t z = g_board == BOARD_24R ? tft.getTouchRawZ() : 0;
+      if (millis() - lastLog > 500) {
+        lastLog = millis();
+        Serial.printf("[touch] waiting for release: raw x=%u y=%u z=%u\n", a, b, z);
+      }
+      if (!shown && millis() - start > 1500) {           // probably not a finger: say so
+        shown = true;
+        tft.fillRect(0, 196, 240, 24, C_BLACK);
+        tft.setTextColor(C_AMBER, C_BLACK);
+        tft.drawString("Please don't touch the screen", 120, 206, 2);
+      }
+      if (g_board == BOARD_24R && !s_zLearned) {
+        if (z < zMin) zMin = z;
+        if (z > zMax) zMax = z;
+        if (zMax - zMin > 500) { zMin = zMax = z; steadySince = millis(); }   // moving: a finger
+        if (millis() - steadySince > 8000 && zMax + 350 < 2800) {
+          s_zThresh = zMax + 350;
+          s_zLearned = true;
+          Preferences p; p.begin("hdd", false); p.putUShort("tc_z", s_zThresh); p.end();
+          Serial.printf("[touch] panel rests at Z %u-%u: threshold set to %u\n", zMin, zMax, s_zThresh);
+          tft.fillRect(0, 196, 240, 24, C_BLACK);
+          tft.setTextColor(C_GREEN, C_BLACK);
+          tft.drawString("Touch panel adjusted", 120, 206, 2);
+          delay(1500);
+          tft.fillRect(0, 196, 240, 24, C_BLACK);
+          t = millis();
+          continue;                                     // re-check with the new threshold
+        }
+      }
+      if (millis() - start > 20000) {
+        s_touchFault = true;
+        Serial.println("[touch] FAULT: touch never releases - touch disabled this power-up");
+        tft.fillScreen(C_BLACK);
+        tft.setTextColor(C_AMBER, C_BLACK);
+        tft.drawString("TOUCH FAULT", 120, 140, 4);
+        tft.setTextColor(C_WHITE, C_BLACK);
+        tft.drawString("Screen reads as pressed.", 120, 172, 2);
+        tft.drawString("Running without touch.", 120, 192, 2);
+        delay(3000);
+        return;
+      }
+      delay(10);
+    }
   }
   for (int i = 0; i < 3; i++) {
     drawCross(P[i][0], P[i][1], C_CYAN);

@@ -1,1 +1,1 @@
-Removes the dead factory-reset link on the WiFi page (use the main menu button).
+Touchscreens that rest half-pressed are detected and adjusted; a stuck screen no longer locks the unit.

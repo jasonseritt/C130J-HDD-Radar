@@ -316,6 +316,7 @@ void setup() {
   if (boardNeedsCalibration() || hold == 2) {
     boardCalibrate();
     cmduDrawStatic();                    // back to the power-up page look
+    if (boardTouchFault() || boardTouchAdjusted()) force = false;   // that "hold" was the panel, not a person
   }
 
   if (g_set.demo && !force) g_demo = true;          // remembered "no WiFi" choice

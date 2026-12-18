@@ -21,3 +21,5 @@ const char* boardName();
 // so every board variant maps correctly whatever its touch panel wiring.
 bool boardNeedsCalibration();   // resistive board with no saved calibration
 void boardCalibrate();          // 3-tap calibration screen; saves the result
+bool boardTouchFault();         // touch never released during calibration: touch is ignored this power-up
+bool boardTouchAdjusted();      // calibration just learned a raised pressure threshold for this panel
