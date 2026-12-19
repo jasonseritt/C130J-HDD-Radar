@@ -18,6 +18,10 @@
 #define TFT_INVERSION_ON           // IPS panel (Waveshare enables inversion)
 // Colour order: TFT_eSPI's ST7796 default (BGR) matches this panel.
 
+// SPI2 (FSPI). Required: without it, TFT_eSPI 2.5.x on ESP32 core 2.0.x
+// addresses the S3's SPI registers at 0 and crashes at start-up.
+#define USE_FSPI_PORT
+
 #define TFT_MISO  2
 #define TFT_MOSI  1
 #define TFT_SCLK  5
