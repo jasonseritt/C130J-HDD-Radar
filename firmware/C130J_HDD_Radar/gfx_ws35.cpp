@@ -18,6 +18,7 @@ bool gfxInit() {
   s_drawTask = xTaskGetCurrentTaskHandle();
   g_frame.setColorDepth(16);
   if (!g_frame.createSprite(PANEL_W, PANEL_H)) return false;      // PSRAM when available
+  g_frame.setTextWrap(false, false);   // smooth fonts wrap at the edge by default; the 2.4" fonts never did
   g_frame.fillSprite(TFT_BLACK);
   return true;
 }

@@ -104,9 +104,9 @@ jobs:
             "new_install_prompt_erase": true,
             "builds": [
               { "chipFamily": "ESP32",
-                "parts": [ { "path": "firmware/C130J_HDD_Radar_full.bin", "offset": 0 } ] },
+                "parts": [ { "path": "firmware/C130J_HDD_Radar_full.bin?b=$GITHUB_RUN_NUMBER", "offset": 0 } ] },
               { "chipFamily": "ESP32-S3",
-                "parts": [ { "path": "firmware/C130J_HDD_Radar_WS35_full.bin", "offset": 0 } ] }
+                "parts": [ { "path": "firmware/C130J_HDD_Radar_WS35_full.bin?b=$GITHUB_RUN_NUMBER", "offset": 0 } ] }
             ]
           }
           EOF
@@ -116,6 +116,8 @@ jobs:
           (cd case/stl && zip -q ../../_site/downloads/C130J_HDD_Radar_STL.zip *.stl)
           (cd case/step && zip -q ../../_site/downloads/C130J_HDD_Radar_STEP.zip *.step)
           sed -i "s/@VERSION_WS35@/$W/g; s/@VERSION@/$V/g" _site/index.html
+          # New addresses every build, so browsers never flash a cached older firmware
+          sed -i "s#manifest=\"manifest.json\"#manifest=\"manifest.json?b=$GITHUB_RUN_NUMBER\"#" _site/index.html
           ls -R _site | head -60
 
       - uses: actions/upload-pages-artifact@v3

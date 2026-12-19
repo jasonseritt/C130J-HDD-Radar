@@ -1,1 +1,1 @@
-First release for the 3.5-inch desktop display.
+Labels near the screen edge no longer wrap to the other side.
