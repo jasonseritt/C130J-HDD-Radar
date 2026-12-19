@@ -5,7 +5,7 @@
 //   ESP32-2432S024R : 2.4", XPT2046 resistive on the display's SPI bus, ILI9341, backlight 27
 //   ESP32-2432S024C : 2.4", CST820 capacitive (I2C 0x15, SDA 33 / SCL 32), ILI9341 or ST7789, backlight 27
 //   ESP32-2432S028R : 2.8", XPT2046 resistive on its own SPI bus (25/32/39/33), ILI9341 (some ST7789), backlight 21
-enum BoardType { BOARD_24R, BOARD_24C, BOARD_28R };
+enum BoardType { BOARD_24R, BOARD_24C, BOARD_28R, BOARD_WS35_35 };   // last: Waveshare 3.5" (ESP32-S3)
 enum PanelType { PANEL_ILI9341, PANEL_ST7789 };
 extern BoardType g_board;
 extern PanelType g_panelType;

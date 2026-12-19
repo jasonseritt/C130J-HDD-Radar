@@ -3,7 +3,28 @@
 //  C-130J HDD-style ADS-B traffic display  -  user configuration
 // =====================================================================
 
-// ---------- Hardware ----------
+#include <Arduino.h>                  // (brings in the chip type for the board selection below)
+
+// ---------- Board family ----------
+// Picked automatically from the chip you compile for:
+//   ESP32    -> 2.4" Cheap Yellow Display ornament (the boards below)
+//   ESP32-S3 -> Waveshare ESP32-S3-Touch-LCD-3.5 desktop unit (320x480, see board_ws35.cpp)
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+  #define BOARD_WS35         1
+#else
+  #define BOARD_WS35         0
+#endif
+
+// Waveshare ESP32-S3-Touch-LCD-3.5 (display pins are in TFT_eSPI_User_Setup/User_Setup.h)
+#define WS35_I2C_SDA         8       // touch, IO expander, power chip
+#define WS35_I2C_SCL         7
+#define WS35_BL_PIN          6       // backlight
+#define WS35_EXPANDER_ADDR   0x20    // TCA9554: pin 1 = LCD reset
+#define WS35_TOUCH_ADDR      0x38    // FT6336 capacitive touch
+#define WS35_TOUCH_INVERT_X  0       // flip if taps land mirrored left/right
+#define WS35_TOUCH_INVERT_Y  0       // flip if taps land mirrored top/bottom
+
+// ---------- Hardware (2.4" ornament) ----------
 // One firmware for ESP32-2432S024R, ESP32-2432S024C and ESP32-2432S028R.
 // The board is detected at boot (see board.cpp); the serial monitor prints the result.
 #define FORCE_BOARD          0       // 0 = auto-detect, 1 = 2.4" R, 2 = 2.4" C, 3 = 2.8" R
@@ -72,8 +93,22 @@
 #define TZ_STRING            "CST6CDT,M3.2.0,M11.1.0"   // POSIX TZ, used for the Christmas schedule
 
 // ---------- Software updates ----------
-#define FW_VERSION           "1.1.3"   // bump this to release; units offer the update at power-up
-#define UPDATE_URL           "https://jasonseritt.github.io/C130J-HDD-Radar/update.json"
+// Each board family has its own version and update file, so releasing one never
+// offers anything to the other. Bump a version (and its release notes) to release.
+#define FW_VERSION_CYD       "1.1.3"   // 2.4" ornament   -> update.json,      firmware/release_notes.txt
+#define FW_VERSION_WS35      "1.0.0"   // 3.5" desktop    -> update-ws35.json, firmware/release_notes_ws35.txt
+#define UPDATE_BASE          "https://jasonseritt.github.io/C130J-HDD-Radar/"
+#if BOARD_WS35
+  #define FW_VERSION         FW_VERSION_WS35
+  #define UPDATE_URL         UPDATE_BASE "update-ws35.json"
+  #define UPDATE_PRODUCT     "C130J-HDD-Radar-WS35"   // part of the signed message: no cross-installs
+  #define UPDATE_MAX_SIZE    0x300000                 // 3 MB app slot
+#else
+  #define FW_VERSION         FW_VERSION_CYD
+  #define UPDATE_URL         UPDATE_BASE "update.json"
+  #define UPDATE_PRODUCT     "C130J-HDD-Radar"
+  #define UPDATE_MAX_SIZE    0x1E0000                 // 1.9 MB app slot
+#endif
 #define UPDATE_PROMPT_S      10        // the update installs by itself after this unless SKIP is tapped
 
 // ---------- CMDU power-up page ----------

@@ -18,9 +18,17 @@ Most people don't need this: the project page has a one-click browser flasher
 
 ## Each board
 1. Open `firmware/C130J_HDD_Radar/C130J_HDD_Radar.ino`. The program is in the `main.cpp` tab; the other files open as tabs too.
-2. Set up the Tools menu:
+2. Set up the Tools menu. The same sketch builds both versions; the board you pick decides which.
+
+   **2.4" ornament (Cheap Yellow Display):**
    - **Board:** ESP32 Dev Module
    - **Partition Scheme:** Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS). **Required:** the sketch is too big for the default, and this scheme lets later updates go in over WiFi.
+
+   **3.5" desktop (Waveshare ESP32-S3-Touch-LCD-3.5):**
+   - **Board:** ESP32S3 Dev Module
+   - **Flash Size:** 16MB, **PSRAM:** OPI PSRAM, **Flash Mode:** QIO 80MHz
+   - **Partition Scheme:** 16M Flash (3MB APP/9.9MB FATFS)
+   - **USB Mode:** Hardware CDC and JTAG, **USB CDC On Boot:** Enabled (Serial Monitor over the USB-C port)
    - **Upload Speed:** 921600. Drop to 460800 if uploads fail.
    - **Port:** the board's COM / usbserial port
 3. Click **Upload** (the arrow).
@@ -29,9 +37,10 @@ Most people don't need this: the project page has a one-click browser flasher
 ## If the upload won't start
 Hold the board's **BOOT** button, click Upload, and let go once "Connecting…" appears.
 
-## Releasing an update to every unit
-1. Change `FW_VERSION` in `config.h` (for example `1.1.0` to `1.1.1`). Units only take a higher number.
-2. Put a one-line summary in `firmware/release_notes.txt`. It's shown on the unit's update screen.
+## Releasing an update
+Each version has its own update channel, so a release only reaches the boards it's for.
+1. In `config.h`, raise `FW_VERSION_CYD` (2.4" ornaments) or `FW_VERSION_WS35` (3.5" desktops), for example `1.1.3` to `1.1.4`. Units only take a higher number.
+2. Put a one-line summary in `firmware/release_notes.txt` (ornament) or `firmware/release_notes_ws35.txt` (desktop). It's shown on the unit's update screen.
 3. Commit and push to `main`. GitHub builds it, signs it and publishes it (Actions tab, about 5 minutes).
 4. Each unit offers the update at its next power-up and installs it after 10 s unless someone taps Skip.
 

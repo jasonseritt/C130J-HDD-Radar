@@ -22,8 +22,10 @@
 #include "board.h"
 #include "updater.h"
 
+#if !BOARD_WS35
 TFT_eSPI    tft;
 TFT_eSprite spr(&tft);
+#endif
 Settings    g_set;
 bool        g_demo = false;
 uint32_t    g_frameMs = 0;

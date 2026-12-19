@@ -45,8 +45,17 @@ struct TrafficSnapshot {
   int16_t  lastErr;     // 0 ok; HTTP code or negative client error of the last failure
 };
 
-extern TFT_eSPI    tft;
-extern TFT_eSprite spr;
+#if BOARD_WS35
+  // 3.5" desktop: tft/spr redraw the 240x320 layout natively at 320x480 (gfx_ws35.h).
+  #include "gfx_ws35.h"
+  extern Gfx tft;
+  extern Gfx spr;
+  // Direct drawing reaches the panel at the next delay(), as it did on the 2.4" board.
+  #define delay(ms) (gfxFlush(), ::delay(ms))
+#else
+  extern TFT_eSPI    tft;
+  extern TFT_eSprite spr;
+#endif
 
 extern bool g_demo;
 // The frame is drawn in two passes through a half-height buffer (saves ~38 KB
@@ -54,4 +63,4 @@ extern bool g_demo;
 // state that advances per frame only advances on pass 0.
 extern uint32_t g_frameMs;
 extern uint8_t  g_pass;
-static const int BUF_H = 160;          // true = no WiFi, simulated traffic
+static const int BUF_H = BOARD_WS35 ? 320 : 160;   // 3.5": one full frame in PSRAM

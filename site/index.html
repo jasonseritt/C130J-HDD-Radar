@@ -99,7 +99,7 @@
 </header>
 
 <nav class="toc"><div class="wrap">
-  <a href="#what">What it does</a><a href="#parts">Parts</a><a href="#flash">Flash</a><a href="#setup">Setup</a>
+  <a href="#what">What it does</a><a href="#desktop">3.5" desktop</a><a href="#parts">Parts</a><a href="#flash">Flash</a><a href="#setup">Setup</a>
   <a href="#use">Using it</a><a href="#case">Case</a><a href="#downloads">Downloads</a><a href="#updates">Updates &amp; security</a>
 </div></nav>
 
@@ -116,22 +116,35 @@
   <figure style="max-width:560px"><img src="images/santa.png" alt="Santa's sleigh and reindeer crossing the radar display"><figcaption>NORAD is tracking.</figcaption></figure>
 </div></section>
 
+<section id="desktop"><div class="wrap">
+  <h2><small>NEW</small>3.5" desktop version</h2>
+  <p>The same display on a larger screen for a desk or shelf: the Waveshare ESP32-S3-Touch-LCD-3.5. Every screen is redrawn natively at
+    320&times;480 in B612, the open font Airbus designed for cockpit displays, and the picture keeps the real CMDU's 3:4 shape.
+    The board sits entirely behind its glass, so a correctly proportioned bezel needs almost no extra plastic.</p>
+  <figure><img src="images/ws35_screens.png" alt="The 3.5-inch version: power-up page, ARC and ROSE radar formats, and Santa crossing the radar"><figcaption>3.5" firmware <span class="mono">@VERSION_WS35@</span>. A matching CMDU case is in progress.</figcaption></figure>
+</div></section>
+
 <section id="parts"><div class="wrap">
   <h2><small>BILL OF MATERIALS</small>Parts</h2>
   <table>
     <tr><th>Part</th><th>Notes</th></tr>
+    <tr><th colspan="2">Ornament (2.4")</th></tr>
     <tr><td>ESP32 "Cheap Yellow Display", 2.4"</td><td><span class="mono">ESP32-2432S024R</span> (resistive touch) or <span class="mono">ESP32-2432S024C</span> (capacitive).
       Some listings sold as <span class="mono">2432S028R</span> are actually the 2.4" board and work too. One firmware detects which board it's on.</td></tr>
     <tr><td>USB cable and phone charger</td><td>For power, and a data-capable cable (not charge-only) for flashing.</td></tr>
     <tr><td>3D-printed case</td><td>Two parts that snap together. PLA or PETG. See <a href="#case">Case</a>.</td></tr>
     <tr><td>String or ribbon</td><td>Through the ring on top if it's going on the tree.</td></tr>
+    <tr><th colspan="2">Desktop (3.5")</th></tr>
+    <tr><td>Waveshare ESP32-S3-Touch-LCD-3.5</td><td>The standard version (not the "-C" with case and camera). ESP32-S3 with 8 MB PSRAM, ST7796 320&times;480 IPS, capacitive touch.</td></tr>
+    <tr><td>USB-C cable and charger</td><td>For power and flashing.</td></tr>
   </table>
   <p class="muted">Other CYD sizes and clones may work but haven't been tested; the case is modeled on the 2.4" board.</p>
 </div></section>
 
 <section id="flash"><div class="wrap">
   <h2><small>INSTALL</small>Flash from your browser</h2>
-  <p>No Arduino IDE needed. This uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a> in Chrome or Edge on a computer.</p>
+  <p>No Arduino IDE needed. This uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a> in Chrome or Edge on a computer.
+    It works out which board is plugged in and installs the matching firmware: the 2.4" ornament or the 3.5" desktop.</p>
   <div class="flash-box">
     <ol class="steps">
       <li>Plug the board into this computer with a data USB cable.</li>
@@ -144,7 +157,7 @@
       <span slot="unsupported" class="unsupported">Your browser can't flash boards. Use Chrome or Edge on a Windows, Mac, Linux or ChromeOS computer.</span>
       <span slot="not-allowed" class="unsupported">This page has to be opened over https to flash.</span>
     </esp-web-install-button>
-    <p class="muted" style="margin-top:16px">Version <span class="mono">@VERSION@</span>.
+    <p class="muted" style="margin-top:16px">Ornament <span class="mono">@VERSION@</span>, desktop <span class="mono">@VERSION_WS35@</span>.
       If no port shows up, install the board's USB driver (<a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html">CH340</a> or
       <a href="https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers">CP210x</a>) and try again. If it won't connect, hold the board's
       <b>BOOT</b> button while clicking Install and let go once it starts.</p>
@@ -224,8 +237,10 @@
     <tr><td><a href="downloads/PRINT_2_back_platedown.stl">PRINT_2_back_platedown.stl</a></td><td>Back plate with hanging ring</td></tr>
     <tr><td><a href="downloads/TEST_snap_frame.stl">TEST_snap_frame.stl</a> · <a href="downloads/TEST_window_plate.stl">TEST_window_plate.stl</a></td><td>Quick fit tests</td></tr>
     <tr><td><a href="downloads/C130J_HDD_Radar_STEP.zip">STEP files (zip)</a></td><td>For editing in Fusion, Onshape, FreeCAD, etc.</td></tr>
-    <tr><td><a href="firmware/C130J_HDD_Radar_full.bin">C130J_HDD_Radar_full.bin</a><span class="tag mono">@VERSION@</span></td><td>Complete flash image (write at offset 0x0 with esptool)</td></tr>
-    <tr><td><a href="firmware/C130J_HDD_Radar.bin">C130J_HDD_Radar.bin</a><span class="tag mono">@VERSION@</span></td><td>App only, for the setup page's <b>Update</b> button</td></tr>
+    <tr><td><a href="firmware/C130J_HDD_Radar_full.bin">C130J_HDD_Radar_full.bin</a><span class="tag mono">@VERSION@</span></td><td>2.4" ornament: complete flash image (write at offset 0x0 with esptool)</td></tr>
+    <tr><td><a href="firmware/C130J_HDD_Radar.bin">C130J_HDD_Radar.bin</a><span class="tag mono">@VERSION@</span></td><td>2.4" ornament: app only, for the setup page's <b>Update</b> button</td></tr>
+    <tr><td><a href="firmware/C130J_HDD_Radar_WS35_full.bin">C130J_HDD_Radar_WS35_full.bin</a><span class="tag mono">@VERSION_WS35@</span></td><td>3.5" desktop: complete flash image (offset 0x0)</td></tr>
+    <tr><td><a href="firmware/C130J_HDD_Radar_WS35.bin">C130J_HDD_Radar_WS35.bin</a><span class="tag mono">@VERSION_WS35@</span></td><td>3.5" desktop: app only, for the setup page's <b>Update</b> button</td></tr>
     <tr><td><a href="https://github.com/jasonseritt/C130J-HDD-Radar">Source code</a></td><td>Firmware, case model script and docs (MIT license)</td></tr>
   </table>
 </div></section>
@@ -237,6 +252,7 @@
       after 10 seconds unless you tap <b>Skip</b>. Settings and calibration are kept.</p>
     <ul>
       <li>Updates are signed. A unit only installs firmware whose signature matches the project key built into it, and checks the download before switching to it.</li>
+      <li>The ornament and the desktop version have separate update channels, so each only ever receives its own firmware.</li>
       <li>New firmware has to prove itself by reaching the internet or running for two minutes. If it fails before then, the unit goes back to the previous version on its own.</li>
       <li>Turn updates off on the setup page if you'd rather it never change.</li>
     </ul>

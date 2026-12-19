@@ -1,8 +1,11 @@
 # Builds the firmware, signs the update manifest and publishes the project site
 # (with the Chrome flasher and downloads) to GitHub Pages on every push to main.
 #
-# To release: bump FW_VERSION in firmware/C130J_HDD_Radar/config.h, put a one-line
-# summary in firmware/release_notes.txt, and push. Units offer it at power-up.
+# Two board families, each with its own version and update file (config.h):
+#   2.4" ornament (ESP32)    FW_VERSION_CYD   -> update.json,      release_notes.txt
+#   3.5" desktop  (ESP32-S3) FW_VERSION_WS35  -> update-ws35.json, release_notes_ws35.txt
+# To release to one family: bump its version and notes, and push. Only that family
+# is offered the update; the other sees its version unchanged and does nothing.
 name: Build and publish
 
 on:
@@ -39,28 +42,36 @@ jobs:
 
       - name: Compile
         run: |
+          # 2.4" ornament
           arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs \
             --output-dir build firmware/C130J_HDD_Radar
+          # 3.5" desktop (Waveshare ESP32-S3-Touch-LCD-3.5)
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,CDCOnBoot=cdc,USBMode=hwcdc,FlashMode=qio \
+            --output-dir build_ws35 firmware/C130J_HDD_Radar
 
-      - name: Version
+      - name: Versions
         id: ver
         run: |
-          V=$(sed -n 's/^#define FW_VERSION *"\([^"]*\)".*/\1/p' firmware/C130J_HDD_Radar/config.h)
-          test -n "$V"
+          V=$(sed -n 's/^#define FW_VERSION_CYD *"\([^"]*\)".*/\1/p' firmware/C130J_HDD_Radar/config.h)
+          W=$(sed -n 's/^#define FW_VERSION_WS35 *"\([^"]*\)".*/\1/p' firmware/C130J_HDD_Radar/config.h)
+          test -n "$V" && test -n "$W"
           echo "version=$V" >> "$GITHUB_OUTPUT"
-          echo "Firmware version $V"
+          echo "version_ws35=$W" >> "$GITHUB_OUTPUT"
+          echo "2.4-inch ornament $V, 3.5-inch desktop $W"
 
       - name: Assemble site
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: |
           V=${{ steps.ver.outputs.version }}
+          W=${{ steps.ver.outputs.version_ws35 }}
           CORE="$HOME/.arduino15/packages/esp32/hardware/esp32/2.0.17"
           mkdir -p _site/firmware _site/downloads _site/images
           cp -r site/* _site/
           cp docs/images/*.png _site/images/ || true
 
-          # Firmware: app image for over-the-air updates, merged image for the browser flasher
+          # 2.4" ornament: app image for updates, merged image for the browser flasher
           cp build/C130J_HDD_Radar.ino.bin _site/firmware/C130J_HDD_Radar.bin
           python -m esptool --chip esp32 merge_bin -o _site/firmware/C130J_HDD_Radar_full.bin \
             --flash_mode dio --flash_freq 80m --flash_size 4MB \
@@ -69,19 +80,33 @@ jobs:
             0xe000 "$CORE/tools/partitions/boot_app0.bin" \
             0x10000 build/C130J_HDD_Radar.ino.bin
 
-          # Signed update manifest (units check this at power-up)
+          # 3.5" desktop
+          cp build_ws35/C130J_HDD_Radar.ino.bin _site/firmware/C130J_HDD_Radar_WS35.bin
+          python -m esptool --chip esp32s3 merge_bin -o _site/firmware/C130J_HDD_Radar_WS35_full.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 16MB \
+            0x0 build_ws35/C130J_HDD_Radar.ino.bootloader.bin \
+            0x8000 build_ws35/C130J_HDD_Radar.ino.partitions.bin \
+            0xe000 "$CORE/tools/partitions/boot_app0.bin" \
+            0x10000 build_ws35/C130J_HDD_Radar.ino.bin
+
+          # Signed update files, one per family (units check theirs at power-up)
           python tools/sign_release.py _site/firmware/C130J_HDD_Radar.bin "$V" \
             firmware/C130J_HDD_Radar.bin _site/update.json "$(head -n1 firmware/release_notes.txt)"
+          python tools/sign_release.py _site/firmware/C130J_HDD_Radar_WS35.bin "$W" \
+            firmware/C130J_HDD_Radar_WS35.bin _site/update-ws35.json \
+            "$(head -n1 firmware/release_notes_ws35.txt)" C130J-HDD-Radar-WS35
 
-          # Browser flasher manifest (ESP Web Tools)
+          # Browser flasher (ESP Web Tools picks the build that matches the chip plugged in)
           cat > _site/manifest.json <<EOF
           {
             "name": "C-130J HDD Radar",
-            "version": "$V",
+            "version": "$V / $W",
             "new_install_prompt_erase": true,
             "builds": [
               { "chipFamily": "ESP32",
-                "parts": [ { "path": "firmware/C130J_HDD_Radar_full.bin", "offset": 0 } ] }
+                "parts": [ { "path": "firmware/C130J_HDD_Radar_full.bin", "offset": 0 } ] },
+              { "chipFamily": "ESP32-S3",
+                "parts": [ { "path": "firmware/C130J_HDD_Radar_WS35_full.bin", "offset": 0 } ] }
             ]
           }
           EOF
@@ -90,8 +115,8 @@ jobs:
           cp case/stl/*.stl case/step/*.step _site/downloads/
           (cd case/stl && zip -q ../../_site/downloads/C130J_HDD_Radar_STL.zip *.stl)
           (cd case/step && zip -q ../../_site/downloads/C130J_HDD_Radar_STEP.zip *.step)
-          sed -i "s/@VERSION@/$V/g" _site/index.html
-          ls -R _site | head -50
+          sed -i "s/@VERSION_WS35@/$W/g; s/@VERSION@/$V/g" _site/index.html
+          ls -R _site | head -60
 
       - uses: actions/upload-pages-artifact@v3
         with:

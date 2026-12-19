@@ -15,6 +15,7 @@
 #include <Wire.h>
 #include <SPI.h>
 #include <Preferences.h>
+#if !BOARD_WS35   // 2.4" ornament boards only; the 3.5" board is in board_ws35.cpp
 
 // ---------------------------------------------------------------- calibration
 // screen = a * raw + b, per axis; swap = screen X comes from the raw Y channel
@@ -431,3 +432,5 @@ void boardCalibrate() {
   if (!ok) { tft.setTextColor(C_WHITE, C_BLACK); tft.drawString("Using defaults - hold at boot to retry", 120, 172, 2); }
   delay(1200);
 }
+
+#endif  // !BOARD_WS35

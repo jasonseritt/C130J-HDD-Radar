@@ -287,7 +287,7 @@ bool updaterCheck() {
   const char* sig   = m["sig"]     | "";
   if (!ver[0] || !path[0] || !size || strlen(sha) != 64 || !sig[0]) { Serial.println("[upd] check: incomplete"); return false; }
 
-  String msg = String("C130J-HDD-Radar|") + ver + "|" + size + "|" + sha;
+  String msg = String(UPDATE_PRODUCT "|") + ver + "|" + size + "|" + sha;
   if (!verifySig(msg, sig)) { Serial.println("[upd] check: SIGNATURE INVALID - ignoring"); return false; }
   Serial.printf("[upd] latest %s (signed OK)\n", ver);
 
@@ -297,7 +297,7 @@ bool updaterCheck() {
   String skip = p.getString("skip", ""), bad = p.getString("bad", "");
   p.end();
   if (skip == ver || bad == ver) { Serial.printf("[upd] %s skipped earlier\n", ver); return true; }
-  if (size > 0x1E0000) { Serial.println("[upd] too big for this unit"); return true; }
+  if (size > UPDATE_MAX_SIZE) { Serial.println("[upd] too big for this unit"); return true; }
 
   if (!askUser(ver, notes)) {
     p.begin(NS, false); p.putString("skip", ver); p.end();
