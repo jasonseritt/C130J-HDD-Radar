@@ -1,1 +1,1 @@
-Weather radar (rain/snow colors) and an NWS alert line; INFO page in the menu. For fun only, not for weather warnings.
+Fixes a restart about every 6 minutes after the weather radar update.

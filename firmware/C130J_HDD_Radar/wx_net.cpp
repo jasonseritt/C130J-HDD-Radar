@@ -76,6 +76,8 @@ static bool fetchRadar() {
   char q[160];
   snprintf(q, sizeof q, "&bbox=%.4f,%.4f,%.4f,%.4f&width=%d&height=%d",
            latS, lonW, latN, lonE, WX_IMG_PX, WX_IMG_PX);          // WMS 1.3.0 EPSG:4326 is lat,lon
+  if (!g_wx.back) g_wx.back = (uint8_t*)wxAlloc(WX_IMG_PX * WX_IMG_PX);   // never decode into nothing
+  if (!g_wx.back) { wxLock(); g_wx.radarErr = -500; wxUnlock(); return false; }
   PsBuf buf(512 * 1024);
   int code = httpGet(String(WX_RADAR_URL) + q, "image/png", buf);
   if (code != 200) {
@@ -202,7 +204,10 @@ static void wxTask(void*) {
 
 void wxStart() {
   wxLock(); wxUnlock();                                      // creates the mutex
+  // Two image buffers: the one being drawn and the one the next download decodes
+  // into; they swap after every download. (1.2.0 only allocated one: crash on the 2nd.)
   g_wx.back = (uint8_t*)wxAlloc(WX_IMG_PX * WX_IMG_PX);
+  if (!g_wx.img.cls) g_wx.img.cls = (uint8_t*)wxAlloc(WX_IMG_PX * WX_IMG_PX);
   if (g_demo) {
     g_wx.sim = true;
     wxSynthDemo();
