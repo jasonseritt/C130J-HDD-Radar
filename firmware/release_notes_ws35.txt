@@ -1,1 +1,1 @@
-Labels near the screen edge no longer wrap to the other side.
+On-screen settings menu: hold a finger on the radar for 2 seconds. Easier-to-see trail dots, finer snow, bolder sweep highlight.

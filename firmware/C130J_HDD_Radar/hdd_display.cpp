@@ -240,7 +240,15 @@ static void drawTraffic(const TrafficSnapshot& s, Closest& best, int& emerg) {
       float hN, hE, hx, hy;
       offsetNm(t.histLat[k], t.histLon[k], hN, hE);
       projectNE(hN, hE, hx, hy);
+#if BOARD_WS35
+      if (inBox(hx, hy)) {                        // cyan dots, larger + brighter when recent
+        static const uint16_t fade[HIST_LEN] = { 0x07FF, 0x05F7, 0x04F3, 0x03CF, 0x02AB, 0x01A7 };
+        int sz = k < 2 ? 3 : 2;
+        spr.fillRect((int)hx - sz / 2, (int)hy - sz / 2, sz, sz, fade[k < HIST_LEN ? k : HIST_LEN - 1]);
+      }
+#else
       if (inBox(hx, hy)) spr.fillRect((int)hx, (int)hy, 2, 2, k < 2 ? C_DIMCYAN : C_GRAY);
+#endif
     }
 
     float fx, fy; projectNE(dN, dE, fx, fy);
@@ -250,11 +258,19 @@ static void drawTraffic(const TrafficSnapshot& s, Closest& best, int& emerg) {
 
     drawSymbol(x, y, th);
     if (sweptRecently(fx, fy)) {                  // brief white "paint" as the sweep passes
+#if BOARD_WS35
+      if (th == T_OTHER || th == T_PROX) {          // double-width white diamond
+        spr.drawWideLine(x, y - 7, x + 7, y, C_WHITE); spr.drawWideLine(x + 7, y, x, y + 7, C_WHITE);
+        spr.drawWideLine(x, y + 7, x - 7, y, C_WHITE); spr.drawWideLine(x - 7, y, x, y - 7, C_WHITE);
+      } else if (th == T_TA) { spr.drawCircle(x, y, 6, C_WHITE); spr.drawCircle(x, y, 7, C_WHITE); }
+      else { spr.drawRect(x - 6, y - 6, 13, 13, C_WHITE); spr.drawRect(x - 7, y - 7, 15, 15, C_WHITE); }
+#else
       if (th == T_OTHER || th == T_PROX) {
         spr.drawLine(x, y - 6, x + 6, y, C_WHITE); spr.drawLine(x + 6, y, x, y + 6, C_WHITE);
         spr.drawLine(x, y + 6, x - 6, y, C_WHITE); spr.drawLine(x - 6, y, x, y - 6, C_WHITE);
       } else if (th == T_TA) spr.drawCircle(x, y, 6, C_WHITE);
       else spr.drawRect(x - 6, y - 6, 13, 13, C_WHITE);
+#endif
     }
 
     // relative altitude tag (hundreds of feet), above if higher, below if lower

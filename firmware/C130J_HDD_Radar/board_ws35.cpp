@@ -32,9 +32,13 @@ static void expWrite(uint8_t reg, uint8_t v) {
   Wire.endTransmission();
 }
 
+static uint8_t s_bright = 100;                    // backlight percent
+static const int BL_CH = 0;                         // LEDC channel for the backlight
+
 void boardDetect() {
-  pinMode(WS35_BL_PIN, OUTPUT);
-  digitalWrite(WS35_BL_PIN, LOW);                 // dark until the first picture
+  ledcSetup(BL_CH, 5000, 8);
+  ledcAttachPin(WS35_BL_PIN, BL_CH);
+  ledcWrite(BL_CH, 0);                              // dark until the first picture
   Wire.begin(WS35_I2C_SDA, WS35_I2C_SCL, 400000);
 
   // LCD reset through the IO expander: EXIO1 low then high, EXIO7 high
@@ -67,11 +71,16 @@ void boardPanelSetup() {
   g_panel.fillScreen(TFT_BLACK);
   if (!psramFound()) Serial.println("[board] WARNING: no PSRAM - set PSRAM to OPI in the board options");
   if (!gfxInit()) Serial.println("[board] frame buffer allocation failed");
-  digitalWrite(WS35_BL_PIN, HIGH);
+  ledcWrite(BL_CH, s_bright * 255 / 100);
   Serial.printf("[board] panel ST7796 320x480, PSRAM %u KB free\n", ESP.getFreePsram() / 1024);
 }
 
-void boardBacklight(bool on) { digitalWrite(WS35_BL_PIN, on ? HIGH : LOW); }
+void boardBacklight(bool on) { ledcWrite(BL_CH, on ? s_bright * 255 / 100 : 0); }
+
+void boardSetBrightness(uint8_t pct) {
+  s_bright = constrain(pct, 10, 100);
+  ledcWrite(BL_CH, s_bright * 255 / 100);
+}
 
 const char* boardName() { return "3.5\" Waveshare S3"; }
 

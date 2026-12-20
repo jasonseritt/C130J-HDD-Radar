@@ -14,6 +14,9 @@ struct Settings {
   String feed;
   bool   demo;        // remembered "no WiFi" choice
   bool   autoUpd;     // check for software updates at power-up
+#if BOARD_WS35
+  uint8_t bright;     // backlight, percent
+#endif
 };
 extern Settings g_set;
 

@@ -92,6 +92,20 @@ void Gfx::drawPixel(int32_t x, int32_t y, uint32_t c) {     // one layout pixel 
   mark(x0, y0, x1, y1);
 }
 
+void Gfx::drawFinePixel(int32_t x, int32_t y, int n, uint32_t c) {
+  int x0 = sx(x), y0 = sy(y);
+  g_frame.fillRect(x0, y0, n, n, c);
+  mark(x0, y0, x0 + n, y0 + n);
+}
+
+void Gfx::drawWideLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint32_t c) {
+  int a = sx(x0), b = sy(y0), d = sx(x1), e = sy(y1);
+  g_frame.drawLine(a, b, d, e, c);
+  g_frame.drawLine(a + 1, b, d + 1, e, c);
+  g_frame.drawLine(a, b + 1, d, e + 1, c);
+  mark(min(a, d), min(b, e), max(a, d) + 2, max(b, e) + 2);
+}
+
 void Gfx::drawCircle(int32_t x, int32_t y, int32_t r, uint32_t c) {
   int cx = sx(x), cy = sy(y), rr = sl(r);
   g_frame.drawCircle(cx, cy, rr, c);

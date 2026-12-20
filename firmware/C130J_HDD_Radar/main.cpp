@@ -7,7 +7,7 @@
 //          Tap the screen to skip -> DEMO mode (simulated traffic, no WiFi),
 //          remembered until someone holds the screen at boot again.
 //  Run:    Tap the heading box for Santa. Tap anywhere else: screen "shatters"
-//          and power-cycles itself 5 s later.
+//          and power-cycles itself 5 s later. 3.5": hold 2 s for the settings menu.
 // =====================================================================
 #include <SPI.h>
 #include <WiFi.h>
@@ -21,6 +21,9 @@
 #include "festive.h"
 #include "board.h"
 #include "updater.h"
+#if DEVICE_MENU
+#include "menu.h"
+#endif
 
 #if !BOARD_WS35
 TFT_eSPI    tft;
@@ -34,6 +37,12 @@ uint8_t     g_pass = 0;
 static TrafficSnapshot snap;
 static bool            touchArmed = false;
 static bool            s_netProven = false;   // internet reached this boot (confirms a fresh update)
+#if DEVICE_MENU
+static bool     s_pressing = false;            // finger down on the radar
+static uint32_t s_pressMs = 0;
+static int      s_pressX = 0, s_pressY = 0;
+static float    s_holdFrac = 0;                // progress toward opening the menu
+#endif
 
 // ---------- settings ----------
 static void loadSettings() {
@@ -49,6 +58,9 @@ static void loadSettings() {
   g_set.feed      = p.getString("feed", DEFAULT_FEED);
   g_set.demo      = p.getBool("demo", false);
   g_set.autoUpd   = p.getBool("upd", true);
+#if BOARD_WS35
+  g_set.bright    = p.getUChar("bri", 100);
+#endif
   p.end();
 }
 
@@ -65,6 +77,9 @@ static void saveSettings() {
   p.putString("feed", g_set.feed);
   p.putBool("demo", g_set.demo);
   p.putBool("upd", g_set.autoUpd);
+#if BOARD_WS35
+  p.putUChar("bri", g_set.bright);
+#endif
   p.end();
   Serial.println("[cfg] settings saved");
 }
@@ -311,9 +326,15 @@ void setup() {
   }
 
   loadSettings();
+#if BOARD_WS35
+  boardSetBrightness(g_set.bright);
+#endif
   updaterBootInit();
   int hold = bootSplash();
   bool force = hold > 0;
+#if DEVICE_MENU
+  if (menuTakePortalRequest()) force = true;       // "WIFI SETUP" chosen in the on-device menu
+#endif
   // Resistive panels: calibrate on first boot, or after a long (~6 s) hold at boot.
   if (boardNeedsCalibration() || hold == 2) {
     boardCalibrate();
@@ -342,6 +363,35 @@ void loop() {
     return;
   }
 
+#if DEVICE_MENU
+  // Quick tap: Santa (top band) or crack. Hold MENU_HOLD_MS: on-device menu.
+  {
+    int tx, ty;
+    uint32_t tnow = millis();
+    if (readTouch(tx, ty)) {
+      touchArmed = false;
+      if (!s_pressing) { s_pressing = true; s_pressMs = tnow; s_pressX = tx; s_pressY = ty; }
+      else if (tnow - s_pressMs >= MENU_HOLD_MS) {
+        s_pressing = false;
+        s_holdFrac = 0;
+        if (menuRun() == MENU_SANTA) hddStartSanta();
+        hddBegin();
+        return;
+      }
+    } else {
+      touchArmed = true;
+      if (s_pressing) {
+        s_pressing = false;
+        if (tnow - s_pressMs < TAP_MAX_MS) {
+          if (hddInSantaZone(s_pressX, s_pressY)) hddStartSanta();
+          else { shatterTrigger(s_pressX, s_pressY); return; }
+        }
+      }
+    }
+    s_holdFrac = (s_pressing && tnow - s_pressMs > 350)
+                 ? (float)(tnow - s_pressMs - 350) / (MENU_HOLD_MS - 350) : 0.0f;
+  }
+#else
   int tx, ty;
   if (readTouch(tx, ty)) {
     if (touchArmed) {
@@ -356,6 +406,7 @@ void loop() {
   } else {
     touchArmed = true;
   }
+#endif
 
   static uint32_t lastSec = 0;
   uint32_t now = millis();
@@ -379,6 +430,9 @@ void loop() {
     if (y0) spr.setViewport(0, -y0, 240, 320, true);
     else    spr.resetViewport();
     hddDraw(snap);
+#if DEVICE_MENU
+    if (s_holdFrac > 0) menuDrawHoldRing(s_pressX, s_pressY, s_holdFrac);
+#endif
     spr.resetViewport();
     spr.pushSprite(0, y0);
   }

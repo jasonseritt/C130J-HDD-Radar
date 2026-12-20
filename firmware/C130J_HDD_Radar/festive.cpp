@@ -181,8 +181,13 @@ void snowDraw() {
     f.ph += dt * 1.3f;
     float x = f.x + sinf(f.ph) * 3;
     if (f.y > 322) { f.y = -2; f.x = (float)((uint32_t)(f.ph * 9973) % 240); }
+#if BOARD_WS35
+    // fine, dim flakes so they read as texture, not as trail dots
+    spr.drawFinePixel((int)x, (int)f.y, f.big ? 2 : 1, f.big ? 0x8410 : 0x52AA);
+#else
     uint16_t c = f.big ? 0xDEFB : 0x9CF3;
     if (f.big) spr.fillRect((int)x, (int)f.y, 2, 2, c);
     else       spr.drawPixel((int)x, (int)f.y, c);
+#endif
   }
 }

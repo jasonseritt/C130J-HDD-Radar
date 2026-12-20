@@ -96,7 +96,7 @@
 // Each board family has its own version and update file, so releasing one never
 // offers anything to the other. Bump a version (and its release notes) to release.
 #define FW_VERSION_CYD       "1.1.3"   // 2.4" ornament   -> update.json,      firmware/release_notes.txt
-#define FW_VERSION_WS35      "1.0.1"   // 3.5" desktop    -> update-ws35.json, firmware/release_notes_ws35.txt
+#define FW_VERSION_WS35      "1.1.0"   // 3.5" desktop    -> update-ws35.json, firmware/release_notes_ws35.txt
 #define UPDATE_BASE          "https://jasonseritt.github.io/C130J-HDD-Radar/"
 #if BOARD_WS35
   #define FW_VERSION         FW_VERSION_WS35
@@ -110,6 +110,17 @@
   #define UPDATE_MAX_SIZE    0x1E0000                 // 1.9 MB app slot
 #endif
 #define UPDATE_PROMPT_S      10        // the update installs by itself after this unless SKIP is tapped
+
+// ---------- On-device menu ----------
+// Hold a finger on the radar for MENU_HOLD_MS to open a settings menu (format,
+// range, sweep, heading, brightness, live/demo, Santa, WiFi setup) - no phone,
+// no reboot. A quick tap still cracks the screen / calls Santa.
+// 3.5" only for now: set DEVICE_MENU to 1 to give the ornaments the menu too
+// (and bump FW_VERSION_CYD so they're offered it).
+#define DEVICE_MENU          BOARD_WS35
+#define MENU_HOLD_MS         2000
+#define TAP_MAX_MS           700     // shorter than this counts as a tap
+#define MENU_TIMEOUT_S       30      // the menu closes (and saves) after this long untouched
 
 // ---------- CMDU power-up page ----------
 #define CMDU_SERIAL          "03094"

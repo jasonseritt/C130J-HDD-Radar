@@ -15,6 +15,9 @@ void boardDetect();          // call BEFORE tft.init(): identifies the board, tu
 void boardPanelSetup();      // call AFTER  tft.init(): panel type, inversion, touch bus
 bool boardReadTouch(int& x, int& y, uint16_t* rawX = nullptr, uint16_t* rawY = nullptr);
 void boardBacklight(bool on);
+#if BOARD_WS35
+void boardSetBrightness(uint8_t pct);   // 3.5": PWM backlight, 10-100 %
+#endif
 const char* boardName();
 
 // Resistive touch calibration (2.4" R and 2.8" R). Stored in flash per board,
