@@ -95,8 +95,8 @@
 // ---------- Software updates ----------
 // Each board family has its own version and update file, so releasing one never
 // offers anything to the other. Bump a version (and its release notes) to release.
-#define FW_VERSION_CYD       "1.1.4"   // 2.4" ornament   -> update.json,      firmware/release_notes.txt
-#define FW_VERSION_WS35      "1.2.1"   // 3.5" desktop    -> update-ws35.json, firmware/release_notes_ws35.txt
+#define FW_VERSION_CYD       "1.1.5"   // 2.4" ornament   -> update.json,      firmware/release_notes.txt
+#define FW_VERSION_WS35      "1.2.2"   // 3.5" desktop    -> update-ws35.json, firmware/release_notes_ws35.txt
 #define UPDATE_BASE          "https://jasonseritt.github.io/C130J-HDD-Radar/"
 #if BOARD_WS35
   #define FW_VERSION         FW_VERSION_WS35
@@ -141,8 +141,7 @@
 
 // ---------- CMDU power-up page ----------
 #define CMDU_SERIAL          "03094"
-#define BAR_LABEL            "AFETS"   // big text on the colour bars
-#define HOLIDAY_YEAR         "2026"    // 7-segment year under HAPPY HOLIDAYS (digits only)
+// December: HAPPY HOLIDAYS <year>. Rest of the year: POWER OK / IBIT PASSED / SOFTWARE / BOOTING.
 #define BOOT_SCREEN_MS       4000    // power-up page on boot (hold screen here for setup)
 
 // ---------- Data ----------

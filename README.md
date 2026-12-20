@@ -103,6 +103,17 @@ Print with a 0.4 mm nozzle at 0.16–0.2 mm layers. The snap ridges and engraved
 
 ![Case](docs/images/case_preview.png)
 
+### 3.5" desktop case
+`case/ws35/` holds the CMDU-style case for the Waveshare ESP32-S3-Touch-LCD-3.5 (`ws35_case.py`, CadQuery):
+- trapezoid mounting ears and a flat bottom band
+- four forward-facing M2.5 x 14 screws that self-thread into the back
+- the board's standoffs locate in the back, so it needs no screws of its own
+- a 15 deg desk stand, not test-printed yet
+
+Print orientations, hardware and fit-test steps are in [case/ws35/README.md](case/ws35/README.md).
+
+![3.5" case](docs/images/case35_preview.png)
+
 ## Security
 - **Receive-only:** it downloads public flight data over HTTPS. The only thing it sends is the location you enter, so the feed can return nearby traffic.
 - **Nothing else on board:** no camera, microphone, accounts or listening services after setup. The WiFi password is stored only on the device.

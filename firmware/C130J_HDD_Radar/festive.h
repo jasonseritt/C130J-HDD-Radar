@@ -7,5 +7,7 @@ void santaDraw();                                // into spr; ends itself after 
 void santaFooter();                              // replaces the footer while Santa is up
 void santaAutoCheck();                           // call ~once a second: December schedule
 
+bool festiveIsDecember();                        // from the clock, or the last month the unit knew
+int  festiveYear();
 bool snowEnabled();
 void snowDraw();                                 // into spr

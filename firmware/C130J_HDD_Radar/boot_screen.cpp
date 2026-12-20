@@ -1,34 +1,31 @@
-// C-130J CMDU-style power-up page, holiday edition.
-// Top: colour bars with "AFETS", SN band, colour swatch table.
-// Bottom: "HAPPY HOLIDAYS 2026" with twinkling red/green letters,
-// heartbeat dials in the corners.
+// C-130J CMDU-style power-up page.
+// Top: solid colour bars, SN band, colour swatch table. Heartbeat dials in the corners.
+// Middle: in December "HAPPY HOLIDAYS <year>" with twinkling red/green letters;
+// the rest of the year a power-up sequence (POWER OK, IBIT PASSED, SOFTWARE, BOOTING).
 #include "boot_screen.h"
+#include "festive.h"
 
 static const int BAR_H = 102;
 static const int DIAL_R = 15;
 static const int DIAL_Y = 302;
 static const int DIAL_LX = 32, DIAL_RX = 208;
 static int  s_wipeX;
-static bool s_labelDone;
 static int  s_twinkle;
+static bool s_holiday;
+static int  s_seqShown;
 
 static uint16_t rgb(int r, int g, int b) { return tft.color565(r, g, b); }
 
-static uint16_t lerpCol(const uint8_t a[3], const uint8_t b[3], float t) {
-  return rgb(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
-}
-
-// top colour, bottom colour for the four bars
-static const uint8_t BARS[4][2][3] = {
-  { {215,  70,  70}, { 95,  35,  40} },   // red
-  { { 70, 195,  75}, { 50, 135,  60} },   // green
-  { { 40,  85, 205}, { 30,  65, 170} },   // blue
-  { {230, 240, 235}, {110, 170, 180} },   // white -> grey-cyan
+// the four solid bars
+static const uint8_t BARS[4][3] = {
+  { 200,  60,  60 },   // red
+  {  65, 190,  70 },   // green
+  {  35,  80, 200 },   // blue
+  { 175, 215, 220 },   // white / grey-cyan
 };
 
 static void barRows(int bar, int x0, int x1) {
-  for (int y = 0; y < BAR_H; y++)
-    tft.drawFastHLine(x0, y, x1 - x0, lerpCol(BARS[bar][0], BARS[bar][1], (float)y / BAR_H));
+  tft.fillRect(x0, 0, x1 - x0, BAR_H, rgb(BARS[bar][0], BARS[bar][1], BARS[bar][2]));
 }
 
 struct Swatch { const char* name; uint8_t r, g, b; };
@@ -55,12 +52,43 @@ static void drawNeedle(int cx, float deg) {
   tft.fillTriangle(cx - bx, DIAL_Y - by, cx + bx, DIAL_Y + by, tx, ty, rgb(205, 235, 205));
 }
 
-// Bar label in Font 4: right edge at the blue/white boundary, so it starts
-// on the green bar and stays white-on-colour (like the real "...ESS").
-static void drawBarLabel() {
-  tft.setTextDatum(MR_DATUM);
-  tft.setTextColor(C_WHITE);
-  tft.drawString(BAR_LABEL, 177, 64, 4);
+// Power-up sequence (outside December): one line at a time.
+static const int SEQ_X = 28, SEQ_Y0 = 198, SEQ_DY = 20;
+static void drawSeqLine(int i, uint32_t el) {
+  uint16_t G = rgb(80, 220, 90), W = rgb(225, 235, 230);
+  const int RX = 240 - SEQ_X;                     // results right-aligned here
+  int y = SEQ_Y0 + i * SEQ_DY;
+  char v[16];
+  const char* label = nullptr; const char* res = nullptr;
+  switch (i) {
+    case 0: label = "POWER"; res = "OK"; break;
+    case 1: label = "IBIT"; res = "PASSED"; break;
+    case 2: {
+      int a = 0, b = 0, c = 0;
+      sscanf(FW_VERSION, "%d.%d.%d", &a, &b, &c);
+      snprintf(v, sizeof v, "%02d.%02d.%02d", a, b, c);
+      label = "SOFTWARE"; res = v; break;
+    }
+    default: {
+      int dots = (int)(el / 350) % 4;            // BOOTING, BOOTING., ...
+      char b[16]; snprintf(b, sizeof b, "BOOTING%.*s   ", dots, "...");
+      tft.setTextDatum(TL_DATUM);
+      tft.setTextColor(G, C_BLACK);
+      tft.drawString(b, SEQ_X, y, 2);
+      return;
+    }
+  }
+  tft.setTextDatum(TL_DATUM);
+  tft.setTextColor(W, C_BLACK);
+  tft.drawString(label, SEQ_X, y, 2);
+  tft.setTextDatum(TR_DATUM);
+  tft.setTextColor(G, C_BLACK);
+  tft.drawString(res, RX, y, 2);
+  int lw = tft.textWidth(label, 2), rw = tft.textWidth(res, 2);
+  if (i < 2) {                                    // dot leader between label and result
+    int x0 = SEQ_X + lw + 6, x1 = RX - rw - 6;
+    for (int x = x0; x <= x1 - 2; x += 5) tft.fillRect(x, y + 11, 2, 2, G);
+  }
 }
 
 // Christmas-light letters: alternate red/green, swapping each call.
@@ -89,7 +117,8 @@ static void drawHoliday(int phase) {
   drawHolidayLine("HOLIDAYS", 254, phase + 1);
   tft.setTextDatum(TC_DATUM);
   tft.setTextColor(rgb(255, 200, 60), C_BLACK);
-  tft.drawString(HOLIDAY_YEAR, 120, 267, 7);       // 7-segment font
+  char yr[8]; snprintf(yr, sizeof yr, "%d", festiveYear());
+  tft.drawString(yr, 120, 267, 7);                 // 7-segment font
 }
 
 void cmduDrawStatic() {
@@ -99,8 +128,9 @@ void cmduDrawStatic() {
   barRows(2, 120, 180);
   barRows(3, 180, 240);
   s_wipeX = 0;
-  s_labelDone = false;
   s_twinkle = -1;
+  s_holiday = festiveIsDecember();
+  s_seqShown = 0;
 
   // SN band
   tft.fillRect(0, BAR_H, 240, 22, rgb(28, 31, 31));
@@ -137,10 +167,14 @@ void cmduAnimateFrame(uint32_t el) {
     barRows(bar, s_wipeX, x1);
     s_wipeX = x1;
   }
-  if (!s_labelDone && s_wipeX >= 120) { drawBarLabel(); s_labelDone = true; }
-
-  int tw = (int)(el / 500);                      // twinkle every 0.5 s
-  if (tw != s_twinkle) { s_twinkle = tw; drawHoliday(tw); }
+  if (s_holiday) {
+    int tw = (int)(el / 500);                    // twinkle every 0.5 s
+    if (tw != s_twinkle) { s_twinkle = tw; drawHoliday(tw); }
+  } else {
+    static const uint16_t AT[4] = { 500, 1200, 1900, 2600 };   // ms each line appears
+    while (s_seqShown < 4 && el >= AT[s_seqShown]) { drawSeqLine(s_seqShown, el); s_seqShown++; }
+    if (s_seqShown == 4) drawSeqLine(3, el);     // animate the BOOTING dots
+  }
 
   drawNeedle(DIAL_LX, el * 0.30f);     // ~1.2 s per rev
   drawNeedle(DIAL_RX, el * 0.18f + 200);

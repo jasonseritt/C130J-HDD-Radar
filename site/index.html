@@ -84,10 +84,11 @@
 <header>
   <div class="wrap hero">
     <div>
-      <div class="eyebrow">ESP32 · ADS-B · 3D printed · Holiday edition 2026</div>
+      <div class="eyebrow">ESP32 · ADS-B · Weather radar · 3D printed</div>
       <h1>C-130J <span>HDD Radar</span></h1>
-      <p class="lede">A tree-ornament-sized tribute to the C-130J head-down display. It shows real aircraft flying near you, live from ADS-B,
-        drawn with TCAS-style symbology on a 2.4" touchscreen, in a printed bezel modeled on the CMDU. This year's holiday edition is the <b>Santa Tracker</b> ornament: Santa drops in through December.</p>
+      <p class="lede">A tribute to the C-130J head-down display. It shows real aircraft flying near you, live from ADS-B,
+        drawn with TCAS-style symbology in a printed bezel modeled on the CMDU. Two sizes: a <b>2.4" tree ornament</b>, the original 2026 Santa Tracker,
+        and a <b>3.5" desktop</b> version that adds weather radar and NWS alerts. Every December, Santa drops in.</p>
       <div class="cta">
         <a class="btn solid" href="#flash">Flash from your browser</a>
         <a class="btn" href="#case">Print the case</a>
@@ -95,7 +96,7 @@
       </div>
       <p class="ver mono">Firmware @VERSION@</p>
     </div>
-    <img src="images/boot.png" alt="The power-up page on the display, styled after the CMDU self-test, reading HAPPY HOLIDAYS 2026">
+    <img src="images/boot.png" alt="The power-up page on the display, styled after the CMDU self-test: colour bars, colour swatches, POWER OK, IBIT PASSED, software version, booting">
   </div>
 </header>
 
@@ -111,18 +112,23 @@
   <figure><img src="images/radar_screens.png" alt="Three radar screens: ARC format, ROSE format, and demo mode with traffic"><figcaption>ARC and ROSE formats with live traffic. Height above or below you in hundreds of feet, climb and descent arrows, short ghost trails.</figcaption></figure>
   <div class="grid3">
     <div class="card"><h3>Live traffic</h3><p class="muted">Aircraft near you from the community ADS-B networks, refreshed every 15 seconds, with automatic fallback to a backup feed if one is busy.</p></div>
-    <div class="card"><h3>Looks the part</h3><p class="muted">CMDU-style power-up page, ARC and ROSE formats, sweep line, TCAS-style other / proximate / alert symbols and an emergency-squawk highlight.</p></div>
-    <div class="card"><h3>Holiday mode</h3><p class="muted">Tap the top of the screen and Santa flies through with his reindeer. Snow in December, extra flyovers on Christmas Eve. Tap anywhere else for a surprise.</p></div>
+    <div class="card"><h3>Looks the part</h3><p class="muted">CMDU-style power-up page with a self-test sequence, ARC and ROSE formats, sweep line, TCAS-style other / proximate / alert symbols and an emergency-squawk highlight.</p></div>
+    <div class="card"><h3>Holiday mode</h3><p class="muted">Every December: a holiday greeting at power-up, snow, and Santa flying through with his reindeer, with extra flyovers on Christmas Eve. Tap the top of the screen to call him any time.</p></div>
   </div>
   <figure style="max-width:560px"><img src="images/santa.png" alt="Santa's sleigh and reindeer crossing the radar display"><figcaption>NORAD is tracking.</figcaption></figure>
+    <h3>On-screen menu</h3>
+    <p>Hold a finger on the radar for 2 seconds (a ring fills around it) to open the menu: ARC/ROSE, range, sweep style, heading, live or demo,
+      an <b>INFO</b> page (version, WiFi, data feeds) and a shortcut to WiFi setup. The 3.5" adds brightness and weather radar / alert switches.
+      Changes apply straight away, with no phone needed. A quick tap still does what it always did.</p>
 </div></section>
 
 <section id="desktop"><div class="wrap">
   <h2><small>NEW</small>3.5" desktop version</h2>
   <p>The same display on a larger screen for a desk or shelf: the Waveshare ESP32-S3-Touch-LCD-3.5. Every screen is redrawn natively at
-    320&times;480 in B612, the open font Airbus designed for cockpit displays, and the picture keeps the real CMDU's 3:4 shape.
-    The board sits entirely behind its glass, so a correctly proportioned bezel needs almost no extra plastic.</p>
-  <figure><img src="images/ws35_screens.png" alt="The 3.5-inch version: power-up page, ARC and ROSE radar formats, and Santa crossing the radar"><figcaption>3.5" firmware <span class="mono">@VERSION_WS35@</span>. A matching CMDU case is in progress.</figcaption></figure>
+    320&times;480 in B612, the open font Airbus designed for cockpit displays, and the radar keeps the real CMDU's 3:4 shape.
+    On top of everything the ornament does, it adds <b>weather radar</b>, an <b>NWS alert line</b>, adjustable brightness and the full on-screen menu,
+    and it fits a CMDU-style case with mounting ears and real screws (see <a href="#case">Case</a>).</p>
+  <figure><img src="images/ws35_screens.png" alt="The 3.5-inch version: power-up page, ARC and ROSE radar formats, and Santa crossing the radar"><figcaption>3.5" firmware <span class="mono">@VERSION_WS35@</span>.</figcaption></figure>
   <h3>Weather radar and NWS alerts</h3>
   <p>The 3.5" can draw precipitation under the range rings the way an aircraft weather radar paints it. Rain goes green, yellow, red as it gets heavier,
     with magenta for hail. Snow shows blue to white, mixed rain and snow violet, and freezing rain pink. The picture refreshes every 6 minutes and
@@ -150,7 +156,9 @@
     <tr><th colspan="2">Desktop (3.5")</th></tr>
     <tr><td>Waveshare ESP32-S3-Touch-LCD-3.5</td><td>The standard version (not the "-C" with case and camera). ESP32-S3 with 8 MB PSRAM, ST7796 320&times;480 IPS, capacitive touch.</td></tr>
     <tr><td>USB-C cable and charger</td><td>For power and flashing.</td></tr>
-  </table>
+      <tr><td>3D-printed case</td><td>Shell, back and optional desk stand. See <a href="#case">Case</a>.</td></tr>
+      <tr><td>4 &times; M2.5 &times; 14 mm screws</td><td>2 hex head (top ears) and 2 socket cap (bottom). They thread straight into the printed back; no nuts. The board itself needs no screws.</td></tr>
+    </table>
   <p class="muted">Other CYD sizes and clones may work but haven't been tested; the case is modeled on the 2.4" board.</p>
 </div></section>
 
@@ -160,7 +168,8 @@
     It works out which board is plugged in and installs the matching firmware: the 2.4" ornament or the 3.5" desktop.</p>
   <div class="flash-box">
     <ol class="steps">
-      <li>Plug the board into this computer with a data USB cable.</li>
+      <li><b>2.4" ornament:</b> hold the board's <b>BOOT</b> button while you plug in the USB cable, and keep holding until the install starts.
+          Without it the board usually won't be detected. <b>3.5" desktop:</b> just plug it in.</li>
       <li>Click <b>Install</b>, pick the board's serial port (often <span class="mono">USB-SERIAL CH340</span> or <span class="mono">CP210x</span>), and confirm.
         Choose <b>erase</b> for a new board.</li>
       <li>Wait about a minute. The board restarts into the power-up page.</li>
@@ -171,9 +180,9 @@
       <span slot="not-allowed" class="unsupported">This page has to be opened over https to flash.</span>
     </esp-web-install-button>
     <p class="muted" style="margin-top:16px">Ornament <span class="mono">@VERSION@</span>, desktop <span class="mono">@VERSION_WS35@</span>.
-      If no port shows up, install the board's USB driver (<a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html">CH340</a> or
-      <a href="https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers">CP210x</a>) and try again. If it won't connect, hold the board's
-      <b>BOOT</b> button while clicking Install and let go once it starts.</p>
+      If no port shows up on a 2.4", check you're holding <b>BOOT</b> while plugging in, then install the board's USB driver
+      (<a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html">CH340</a> or <a href="https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers">CP210x</a>)
+      and try again. Units already flashed once get later versions automatically (see <a href="#updates">Updates</a>).</p>
   </div>
   <p class="muted">Prefer to build it yourself? The <a href="https://github.com/jasonseritt/C130J-HDD-Radar/tree/main/firmware">firmware folder</a>
     has the Arduino sketch and a PlatformIO config, with setup notes.</p>
@@ -192,12 +201,9 @@
   </div>
   <div>
     <figure style="max-width:300px;margin-top:40px"><img src="images/setup.png" alt="The setup instructions screen shown on the display"><figcaption>The screen shown while the setup network is up.</figcaption></figure>
-    <h3>On-screen menu</h3>
-    <p>Hold a finger on the radar for 2 seconds (a ring fills around it) to open the display menu: ARC/ROSE, range, sweep,
-      heading, live/demo, an <b>INFO</b> page (version, WiFi, feeds) and WiFi setup. The 3.5" also has brightness and weather radar / alerts on/off.
-      Changes apply straight away, with no phone needed. A quick tap still cracks the screen, and a tap on the top band calls Santa.</p>
     <h3>Change settings later</h3>
-    <p>Hold a finger on the screen during the power-up page until the cyan bar fills. The setup page opens again with
+      <p>Most settings are in the <b>on-screen menu</b>: hold a finger on the radar for 2 seconds.
+        For the rest, hold a finger on the screen during the power-up page until the cyan bar fills. The setup page opens again with
       location, heading, range, ARC/ROSE format, sweep style, updates on/off, the ADS-B feed and a factory reset.
       Keep holding until the amber bar fills to recalibrate the touchscreen too.</p>
   </div>
@@ -218,7 +224,8 @@
     </table>
     <div>
       <p>Across the top: <b>RNG</b> is the range in nautical miles, <b>TFC</b> the aircraft count, then Zulu time. Across the bottom: the closest aircraft.</p>
-      <p><b>Tap the top of the screen</b> (by the heading box) for Santa. <b>Tap anywhere else</b> and… you'll see. It recovers in 5 seconds.</p>
+      <p><b>Hold 2 seconds</b> anywhere on the radar for the menu. <b>Tap the top of the screen</b> (by the heading box) for Santa.
+          <b>Tap anywhere else</b> and… you'll see. It recovers in 5 seconds.</p>
       <p class="muted">For fun only. Not for navigation or traffic avoidance. Coverage depends on volunteer receivers near you.</p>
     </div>
   </div>
@@ -226,7 +233,25 @@
 </div></section>
 
 <section id="case"><div class="wrap">
-  <h2><small>HARDWARE</small>3D-printed case</h2>
+  <h2><small>HARDWARE</small>3D-printed cases</h2>
+    <h3>3.5" desktop</h3>
+    <figure><img src="images/case35_preview.png" alt="Rendered CMDU-style case for the 3.5-inch display: front with the radar on screen, angled view, in its desk stand, and the back"><figcaption>Trapezoid mounting ears and a flat bottom band, four forward-facing M2.5 screws, the connector strip and brightness rocker, sized from the real CMDU.</figcaption></figure>
+    <div class="grid2">
+      <div>
+        <ul>
+          <li><b>Shell</b>: print face up (open back on the bed). <b>Back</b>: outside face down. No supports.</li>
+          <li>Print the small <b>FITTEST</b> pairs first (top and bottom slices of the real parts) to check the glass, screws and USB on your printer.</li>
+          <li>Drop the board face down into the shell from the back, lay the back on (the board's standoffs locate in it) and drive the four M2.5 screws from the front. They self-thread into the back: no nuts, no board screws.</li>
+          <li>The USB-C port and two button pin holes are on the bottom edge.</li>
+        </ul>
+      </div>
+      <div>
+        <p class="muted">Checked against Waveshare's own 3D model of the board, in place and along the path it drops in on.
+          The <b>desk stand</b> (15&deg;, cable out the back) is included but hasn't been test-printed yet.
+          The CadQuery script is in the repo if you want to adjust clearances.</p>
+      </div>
+    </div>
+    <h3>2.4" ornament</h3>
   <figure><img src="images/case_preview.png" alt="Rendered front and back of the CMDU-style bezel case"><figcaption>CMDU-style bezel with hex screw heads, an inclinometer above the screen and a ring on top for hanging.</figcaption></figure>
   <div class="grid2">
     <div>
@@ -249,11 +274,13 @@
   <h2><small>FILES</small>Downloads</h2>
   <table>
     <tr><th>File</th><th>What it is</th></tr>
-    <tr><td><a href="downloads/C130J_HDD_Radar_STL.zip">STL files (zip)</a></td><td>Front, back and the two test pieces, ready to slice</td></tr>
+    <tr><td><a href="downloads/CMDU35_case_STL.zip">3.5" case STL files (zip)</a></td><td>Shell, back, desk stand and the four fit-test pieces</td></tr>
+      <tr><td><a href="downloads/CMDU35_case_STEP.zip">3.5" case STEP files (zip)</a></td><td>For editing in Fusion, Onshape, FreeCAD, etc.</td></tr>
+      <tr><td><a href="downloads/C130J_HDD_Radar_STL.zip">2.4" case STL files (zip)</a></td><td>Front, back and the two test pieces, ready to slice</td></tr>
     <tr><td><a href="downloads/PRINT_1_front_facedown.stl">PRINT_1_front_facedown.stl</a></td><td>Front bezel</td></tr>
     <tr><td><a href="downloads/PRINT_2_back_platedown.stl">PRINT_2_back_platedown.stl</a></td><td>Back plate with hanging ring</td></tr>
     <tr><td><a href="downloads/TEST_snap_frame.stl">TEST_snap_frame.stl</a> · <a href="downloads/TEST_window_plate.stl">TEST_window_plate.stl</a></td><td>Quick fit tests</td></tr>
-    <tr><td><a href="downloads/C130J_HDD_Radar_STEP.zip">STEP files (zip)</a></td><td>For editing in Fusion, Onshape, FreeCAD, etc.</td></tr>
+    <tr><td><a href="downloads/C130J_HDD_Radar_STEP.zip">2.4" case STEP files (zip)</a></td><td>For editing in Fusion, Onshape, FreeCAD, etc.</td></tr>
     <tr><td><a href="firmware/C130J_HDD_Radar_full.bin">C130J_HDD_Radar_full.bin</a><span class="tag mono">@VERSION@</span></td><td>2.4" ornament: complete flash image (write at offset 0x0 with esptool)</td></tr>
     <tr><td><a href="firmware/C130J_HDD_Radar.bin">C130J_HDD_Radar.bin</a><span class="tag mono">@VERSION@</span></td><td>2.4" ornament: app only, for the setup page's <b>Update</b> button</td></tr>
     <tr><td><a href="firmware/C130J_HDD_Radar_WS35_full.bin">C130J_HDD_Radar_WS35_full.bin</a><span class="tag mono">@VERSION_WS35@</span></td><td>3.5" desktop: complete flash image (offset 0x0)</td></tr>
@@ -279,7 +306,7 @@
     <ul>
       <li>Receive-only. It downloads public flight data, weather data on the 3.5", and at power-up this site's update file, all over HTTPS.</li>
       <li>The only thing it sends is the location you enter, so the feeds can return nearby traffic, radar and alerts.</li>
-      <li>No camera, microphone, accounts or open ports. Your WiFi password stays on the device.</li>
+      <li>The firmware records no audio or images, has no accounts and opens no ports. Your WiFi password stays on the device.</li>
       <li>The setup network only runs during first setup, or when someone holds the screen at power-up, and closes after 3 minutes.</li>
       <li>Keep it off government and work networks. Demo mode runs with WiFi off.</li>
     </ul>

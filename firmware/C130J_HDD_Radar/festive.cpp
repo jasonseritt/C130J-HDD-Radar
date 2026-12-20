@@ -11,8 +11,41 @@ static bool localTm(struct tm& tm) {
   return true;
 }
 
-// No clock (DEMO mode / no internet): fall back to the month the firmware was built.
-static bool builtInDecember() { return strncmp(__DATE__, "Dec", 3) == 0; }
+// The boot screen runs before WiFi/NTP, so the clock isn't known yet. Each time the unit
+// does know the date it remembers the year+month in flash, and uses that at the next
+// power-up. Never had the time (demo only): the month the firmware was built.
+#include <Preferences.h>
+static int s_savedYM = -2;                       // -2 not loaded yet, -1 nothing saved
+static int savedYM() {
+  if (s_savedYM == -2) {
+    Preferences p;
+    s_savedYM = p.begin("fest", true) ? p.getInt("ym", -1) : -1;
+    p.end();
+  }
+  return s_savedYM;
+}
+static int builtYM() {
+  static const char* M = "JanFebMarAprMayJunJulAugSepOctNovDec";
+  int mon = 11;
+  for (int i = 0; i < 12; i++) if (strncmp(__DATE__, M + 3 * i, 3) == 0) mon = i;
+  return atoi(__DATE__ + 7) * 12 + mon;
+}
+static int currentYM() {
+  struct tm tm;
+  if (localTm(tm)) {
+    int ym = (tm.tm_year + 1900) * 12 + tm.tm_mon;
+    if (ym != savedYM()) {                        // one flash write a month at most
+      Preferences p;
+      if (p.begin("fest", false)) { p.putInt("ym", ym); p.end(); }
+      s_savedYM = ym;
+    }
+    return ym;
+  }
+  int s = savedYM();
+  return s >= 0 ? s : builtYM();
+}
+bool festiveIsDecember() { return currentYM() % 12 == 11; }
+int  festiveYear()       { return currentYM() / 12; }
 
 static uint32_t rs = 12345;
 static uint32_t rnd() { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return rs; }
@@ -148,7 +181,7 @@ void santaAutoCheck() {
   if (localTm(tm)) {
     if (tm.tm_mon != 11) return;
     eve = (tm.tm_mday == 24 && tm.tm_hour >= 17) || (tm.tm_mday == 25 && tm.tm_hour < 7);
-  } else if (!builtInDecember()) return;
+  } else if (!festiveIsDecember()) return;
   uint32_t interval = eve ? SANTA_EVE_INTERVAL_MS : SANTA_DEC_INTERVAL_MS;
   if (s_lastEnd == 0) s_lastEnd = millis();            // first flyover one interval after boot
   if (millis() - s_lastEnd > interval) hddStartSanta();
@@ -163,9 +196,7 @@ static uint32_t flLast = 0;
 bool snowEnabled() {
   if (SNOW_MODE == 2) return true;
   if (SNOW_MODE == 0) return false;
-  struct tm tm;
-  if (localTm(tm)) return tm.tm_mon == 11;
-  return builtInDecember();
+  return festiveIsDecember();
 }
 
 void snowDraw() {

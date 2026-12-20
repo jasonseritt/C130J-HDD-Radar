@@ -1,1 +1,1 @@
-Fixes a restart about every 6 minutes after the weather radar update.
+New power-up page: solid colour bars, self-test sequence outside December.
