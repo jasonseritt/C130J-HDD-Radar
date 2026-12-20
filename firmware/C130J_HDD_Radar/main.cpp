@@ -21,6 +21,9 @@
 #include "festive.h"
 #include "board.h"
 #include "updater.h"
+#if WX_FEATURES
+#include "wx.h"
+#endif
 #if DEVICE_MENU
 #include "menu.h"
 #endif
@@ -42,6 +45,7 @@ static bool     s_pressing = false;            // finger down on the radar
 static uint32_t s_pressMs = 0;
 static int      s_pressX = 0, s_pressY = 0;
 static float    s_holdFrac = 0;                // progress toward opening the menu
+static bool     s_needRelease = false;         // after the menu: ignore touch until the finger lifts
 #endif
 
 // ---------- settings ----------
@@ -60,6 +64,8 @@ static void loadSettings() {
   g_set.autoUpd   = p.getBool("upd", true);
 #if BOARD_WS35
   g_set.bright    = p.getUChar("bri", 100);
+  g_set.wx        = p.getBool("wx", true);
+  g_set.alerts    = p.getBool("alrt", true);
 #endif
   p.end();
 }
@@ -79,6 +85,8 @@ static void saveSettings() {
   p.putBool("upd", g_set.autoUpd);
 #if BOARD_WS35
   p.putUChar("bri", g_set.bright);
+  p.putBool("wx", g_set.wx);
+  p.putBool("alrt", g_set.alerts);
 #endif
   p.end();
   Serial.println("[cfg] settings saved");
@@ -353,6 +361,9 @@ void setup() {
 
   hddBegin();
   adsbStart();
+#if WX_FEATURES
+  wxStart();
+#endif
   Serial.printf("[boot] v" FW_VERSION " %s, %s, free heap %u, largest block %u\n", boardName(), g_demo ? "DEMO" : "LIVE",
                 ESP.getFreeHeap(), ESP.getMaxAllocHeap());
 }
@@ -368,13 +379,17 @@ void loop() {
   {
     int tx, ty;
     uint32_t tnow = millis();
-    if (readTouch(tx, ty)) {
+    bool down = readTouch(tx, ty);
+    if (down && s_needRelease) down = false;       // same finger (or a stuck panel) after the menu
+    else if (!down) s_needRelease = false;
+    if (down) {
       touchArmed = false;
       if (!s_pressing) { s_pressing = true; s_pressMs = tnow; s_pressX = tx; s_pressY = ty; }
       else if (tnow - s_pressMs >= MENU_HOLD_MS) {
         s_pressing = false;
         s_holdFrac = 0;
         if (menuRun() == MENU_SANTA) hddStartSanta();
+        s_needRelease = true;
         hddBegin();
         return;
       }

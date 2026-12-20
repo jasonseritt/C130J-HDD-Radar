@@ -95,8 +95,8 @@
 // ---------- Software updates ----------
 // Each board family has its own version and update file, so releasing one never
 // offers anything to the other. Bump a version (and its release notes) to release.
-#define FW_VERSION_CYD       "1.1.3"   // 2.4" ornament   -> update.json,      firmware/release_notes.txt
-#define FW_VERSION_WS35      "1.1.0"   // 3.5" desktop    -> update-ws35.json, firmware/release_notes_ws35.txt
+#define FW_VERSION_CYD       "1.1.4"   // 2.4" ornament   -> update.json,      firmware/release_notes.txt
+#define FW_VERSION_WS35      "1.2.0"   // 3.5" desktop    -> update-ws35.json, firmware/release_notes_ws35.txt
 #define UPDATE_BASE          "https://jasonseritt.github.io/C130J-HDD-Radar/"
 #if BOARD_WS35
   #define FW_VERSION         FW_VERSION_WS35
@@ -115,12 +115,29 @@
 // Hold a finger on the radar for MENU_HOLD_MS to open a settings menu (format,
 // range, sweep, heading, brightness, live/demo, Santa, WiFi setup) - no phone,
 // no reboot. A quick tap still cracks the screen / calls Santa.
-// 3.5" only for now: set DEVICE_MENU to 1 to give the ornaments the menu too
-// (and bump FW_VERSION_CYD so they're offered it).
-#define DEVICE_MENU          BOARD_WS35
+// Both boards (ornaments since 1.1.4). The 2.4" has no brightness row and uses
+// taller rows so the buttons suit its smaller resistive screen.
+#define DEVICE_MENU          1
 #define MENU_HOLD_MS         2000
 #define TAP_MAX_MS           700     // shorter than this counts as a tap
 #define MENU_TIMEOUT_S       30      // the menu closes (and saves) after this long untouched
+
+// ---------- Weather (3.5" desktop only) ----------
+// Radar: Environment and Climate Change Canada's North American radar composite
+// (Canadian + US NEXRAD radars), surface precipitation type layer - one image gives
+// rain / snow / mixed / freezing rain / hail and light / moderate / heavy.
+// Alerts: US National Weather Service active alerts for the home location.
+// For fun only - see the disclaimer on the project page.
+#define WX_FEATURES          BOARD_WS35
+#define WX_RADAR_URL         "https://geo.weather.gc.ca/geomet?service=WMS&version=1.3.0&request=GetMap" \
+                             "&layers=Radar_1km_SfcPrecipType&styles=SfcPrecipType_Dis&crs=EPSG:4326" \
+                             "&format=image/png&transparent=true"
+#define WX_IMG_PX            320       // radar image is WX_IMG_PX square
+#define WX_INTERVAL_MS       360000    // the composite updates every 6 min
+#define WX_STALE_MS          1800000   // stop drawing radar older than 30 min
+#define ALERT_URL            "https://api.weather.gov/alerts/active?point=%.4f,%.4f"
+#define ALERT_INTERVAL_MS    180000    // every 3 min
+#define NWS_USER_AGENT       "(C130J-HDD-Radar, github.com/jasonseritt/C130J-HDD-Radar)"
 
 // ---------- CMDU power-up page ----------
 #define CMDU_SERIAL          "03094"

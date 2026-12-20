@@ -4,27 +4,50 @@
 #if DEVICE_MENU
 #include <Preferences.h>
 #include "board.h"
+#include "adsb.h"
+#include <WiFi.h>
+#if WX_FEATURES
+#include "wx.h"
+#endif
 
 // ---------- layout ----------
 struct Box { int x, y, w, h; bool hit(int px, int py) const { return px >= x - 3 && px < x + w + 3 && py >= y - 3 && py < y + h + 3; } };
 
+#if WX_FEATURES
+static const int ROW_Y0 = 44, ROW_H = 29, BTN_H = 25, LBL_X = 8, COL_X = 84;   // 8 rows
+#elif BOARD_WS35
 static const int ROW_Y0 = 46, ROW_H = 38, BTN_H = 28, LBL_X = 8, COL_X = 84;
-static int rowY(int r) { return ROW_Y0 + r * ROW_H; }
+#else
+static const int ROW_Y0 = 48, ROW_H = 45, BTN_H = 34, LBL_X = 8, COL_X = 84;   // 2.4": 5 rows, bigger targets
+#endif
+// The 2.4" has no BRIGHT row: the rows below it move up a slot.
+static int rowY(int r) { int slot = (!BOARD_WS35 && r > 4) ? r - 1 : r; return ROW_Y0 + slot * ROW_H; }
 
 // two / three-way choices and -value+ steppers share one row geometry
 static Box choice(int r, int i, int n) { int w = (n == 2) ? 72 : 48, gap = (n == 2) ? 4 : 2; return { COL_X + i * (w + gap), rowY(r), w, BTN_H }; }
+#if BOARD_WS35
 static Box stepDown(int r) { return { COL_X, rowY(r), 36, BTN_H }; }
 static Box stepUp(int r)   { return { COL_X + 112, rowY(r), 36, BTN_H }; }
 static Box stepVal(int r)  { return { COL_X + 38, rowY(r), 72, BTN_H }; }
+#else                                                    // 2.4": wider < > for fingertips
+static Box stepDown(int r) { return { COL_X, rowY(r), 46, BTN_H }; }
+static Box stepUp(int r)   { return { COL_X + 102, rowY(r), 46, BTN_H }; }
+static Box stepVal(int r)  { return { COL_X + 48, rowY(r), 52, BTN_H }; }
+#endif
 
-enum Row { R_FORMAT, R_RANGE, R_SWEEP, R_HEADING, R_BRIGHT, R_MODE };
-static const Box B_SANTA = { 6, 282, 72, 32 }, B_WIFI = { 84, 282, 72, 32 }, B_DONE = { 162, 282, 72, 32 };
+enum Row { R_FORMAT, R_RANGE, R_SWEEP, R_HEADING, R_BRIGHT, R_MODE, R_WX, R_ALERTS };
+#if WX_FEATURES
+static const int LAST_ROW = R_ALERTS;
+#else
+static const int LAST_ROW = R_MODE;
+#endif
+static const Box B_INFO = { 6, 282, 72, 32 }, B_WIFI = { 84, 282, 72, 32 }, B_DONE = { 162, 282, 72, 32 };
 
 static const int RANGES[] = { 5, 10, 20, 40, 80 };
 static const int NRANGES = sizeof(RANGES) / sizeof(RANGES[0]);
 
 // ---------- working copy ----------
-struct MenuState { int mode, rangeIdx, sweep, heading, bright, demo; };
+struct MenuState { int mode, rangeIdx, sweep, heading, bright, demo, wx, alerts; };
 static MenuState S;
 
 static int nearestRange(int nm) {
@@ -84,6 +107,14 @@ static void drawRow(int r) {
       button(choice(r, 0, 2), "LIVE", !S.demo);
       button(choice(r, 1, 2), "DEMO", S.demo);
       break;
+    case R_WX:
+      button(choice(r, 0, 2), "OFF", !S.wx);
+      button(choice(r, 1, 2), "ON", S.wx);
+      break;
+    case R_ALERTS:
+      button(choice(r, 0, 2), "OFF", !S.alerts);
+      button(choice(r, 1, 2), "ON", S.alerts);
+      break;
   }
 }
 
@@ -94,12 +125,12 @@ static void drawAll() {
   tft.setTextColor(C_CYAN, C_BLACK);
   tft.drawString("DISPLAY MENU", 120, 22, 4);
   tft.drawFastHLine(14, 38, 212, C_DIMCYAN);
-  const char* names[] = { "FORMAT", "RANGE", "SWEEP", "HEADING", "BRIGHT", "MODE" };
-  for (int r = 0; r <= R_MODE; r++) {
+  const char* names[] = { "FORMAT", "RANGE", "SWEEP", "HEADING", "BRIGHT", "MODE", "WX RADAR", "ALERTS" };
+  for (int r = 0; r <= LAST_ROW; r++) {
     if (r == R_BRIGHT && !BOARD_WS35) continue;           // 2.4": backlight is on/off only
     label(r, names[r]); drawRow(r);
   }
-  button(B_SANTA, "SANTA", false);
+  button(B_INFO, "INFO", false);
   button(B_WIFI, "WIFI", false);
   button(B_DONE, "DONE", true);
 }
@@ -125,6 +156,12 @@ static void saveChanges() {
   if (S.bright != g_set.bright) changed = true;
   g_set.bright = S.bright;
 #endif
+#if WX_FEATURES
+  bool wxChanged = (S.wx != 0) != g_set.wx || (S.alerts != 0) != g_set.alerts;
+  if ((S.wx != 0) != g_set.wx || (S.alerts != 0) != g_set.alerts) changed = true;
+  g_set.wx = S.wx != 0; g_set.alerts = S.alerts != 0;
+  if (wxChanged) wxRequestRefresh();
+#endif
   if (!changed) return;
   Preferences p;
   p.begin("hdd", false);
@@ -134,6 +171,10 @@ static void saveChanges() {
   p.putInt("hdg", g_set.heading);
 #if BOARD_WS35
   p.putUChar("bri", g_set.bright);
+#endif
+#if WX_FEATURES
+  p.putBool("wx", g_set.wx);
+  p.putBool("alrt", g_set.alerts);
 #endif
   p.end();
   Serial.printf("[menu] saved: %s, %d NM, sweep %d, hdg %03d\n",
@@ -160,6 +201,89 @@ bool menuTakePortalRequest() {
   return req;
 }
 
+// ---------- info screen ----------
+static String ago(uint32_t ms) {
+  if (!ms) return "never";
+  uint32_t s = (millis() - ms) / 1000;
+  if (s < 90) return String(s) + " s ago";
+  if (s < 5400) return String(s / 60) + " min ago";
+  return String(s / 3600) + " h ago";
+}
+
+static void infoLine(int y, const char* k, const String& v, uint16_t c = C_WHITE) {
+  tft.setTextDatum(ML_DATUM);
+  tft.setTextColor(C_GRAY, C_BLACK);
+  tft.drawString(k, 10, y, 2);
+  tft.setTextColor(c, C_BLACK);
+  tft.drawString(v, 72, y, 2);
+}
+
+static void drawInfo() {
+  struct { uint8_t n; uint32_t lastOkMs; bool ok; int16_t lastErr; } snap;
+  adsbStatus(snap.n, snap.lastOkMs, snap.ok, snap.lastErr);
+  tft.fillScreen(C_BLACK);
+  tft.drawRect(2, 2, 236, 316, C_DIMCYAN);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(C_CYAN, C_BLACK);
+  tft.drawString("UNIT INFO", 120, 22, 4);
+  tft.drawFastHLine(14, 38, 212, C_DIMCYAN);
+
+  int y = 52; const int dy = 21;
+  infoLine(y, "FW", String(FW_VERSION) + "  " + boardName()); y += dy;
+  if (g_demo) { infoLine(y, "WIFI", "off (demo mode)", C_AMBER); y += dy; }
+  else {
+    bool up = WiFi.status() == WL_CONNECTED;
+    infoLine(y, "WIFI", up ? WiFi.SSID() + "  " + String(WiFi.RSSI()) + " dBm" : String("not connected"), up ? C_WHITE : C_AMBER); y += dy;
+    infoLine(y, "IP", up ? WiFi.localIP().toString() : String("-")); y += dy;
+  }
+  infoLine(y, "ADS-B", adsbFeedHost()); y += dy;
+  String st = snap.lastOkMs ? String(snap.n) + " aircraft, " + ago(snap.lastOkMs) : String("no data yet");
+  if (!snap.ok && snap.lastErr) st = "error " + String(snap.lastErr);
+  infoLine(y, "", st, snap.ok ? C_GREEN : C_AMBER); y += dy;
+  char loc[32]; snprintf(loc, sizeof loc, "%.3f%c %.3f%c", fabsf(g_set.lat), g_set.lat >= 0 ? 'N' : 'S', fabsf(g_set.lon), g_set.lon >= 0 ? 'E' : 'W');
+  infoLine(y, "HOME", loc); y += dy;
+#if WX_FEATURES
+  WxInfo w; wxGetInfo(w);
+  if (!w.radarOn) infoLine(y, "WX", "radar off", C_GRAY);
+  else if (g_demo) infoLine(y, "WX", "simulated", C_AMBER);
+  else if (w.radarOkMs) infoLine(y, "WX", "ECCC " + ago(w.radarOkMs), C_GREEN);
+  else infoLine(y, "WX", w.radarErr ? "error " + String(w.radarErr) : String("waiting"), C_AMBER);
+  y += dy;
+  if (!w.alertsOn) infoLine(y, "NWS", "alerts off", C_GRAY);
+  else if (g_demo) infoLine(y, "NWS", "simulated", C_AMBER);
+  else if (w.alertOkMs) infoLine(y, "NWS", String(w.nAlerts) + " active, " + ago(w.alertOkMs), C_GREEN);
+  else infoLine(y, "NWS", w.alertErr ? "error " + String(w.alertErr) : String("waiting"), C_AMBER);
+  y += dy;
+#endif
+  uint32_t up = millis() / 1000;
+  char ut[24]; snprintf(ut, sizeof ut, "%lud %luh %lum", (unsigned long)(up / 86400), (unsigned long)(up / 3600 % 24), (unsigned long)(up / 60 % 60));
+  infoLine(y, "UP", ut); y += dy;
+  infoLine(y, "MEM", String(ESP.getFreeHeap() / 1024) + " KB free" +
+#if BOARD_WS35
+           ", PSRAM " + String(ESP.getFreePsram() / 1024) + " KB"
+#else
+           ""
+#endif
+           , C_GRAY);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(C_DIMCYAN, C_BLACK);
+  tft.drawString("TAP TO GO BACK", 120, 304, 1);
+}
+
+static void showInfo() {
+  int x, y;
+  uint32_t t0 = millis();
+  while (boardReadTouch(x, y, nullptr, nullptr) && millis() - t0 < 3000) delay(20);
+  drawInfo();
+  for (;;) {
+    if (boardReadTouch(x, y, nullptr, nullptr)) break;
+    if (millis() - t0 > 60000) break;
+    delay(30);
+  }
+  t0 = millis();
+  while (boardReadTouch(x, y, nullptr, nullptr) && millis() - t0 < 3000) delay(20);
+}
+
 // ---------- the menu ----------
 MenuResult menuRun() {
 #if BOARD_WS35
@@ -167,13 +291,19 @@ MenuResult menuRun() {
 #else
   int bright = 100;
 #endif
+#if WX_FEATURES
+  int wx = g_set.wx, al = g_set.alerts;
+#else
+  int wx = 0, al = 0;
+#endif
   S = { g_set.mode, nearestRange(g_set.rangeNm), g_set.sweep, ((g_set.heading % 360) + 360) % 360,
-        bright, g_demo ? 1 : 0 };
+        bright, g_demo ? 1 : 0, wx, al };
   drawAll();
   Serial.println("[menu] open");
 
   int x, y;
-  while (boardReadTouch(x, y, nullptr, nullptr)) delay(20);    // the finger that opened it
+  uint32_t w0 = millis();                                       // the finger that opened it
+  while (boardReadTouch(x, y, nullptr, nullptr) && millis() - w0 < 3000) delay(20);
 
   uint32_t lastTouch = millis();
   bool down = false;
@@ -199,7 +329,13 @@ MenuResult menuRun() {
 #endif
       else if (choice(R_MODE, 0, 2).hit(px, py))   { S.demo = 0; drawRow(R_MODE); }
       else if (choice(R_MODE, 1, 2).hit(px, py))   { S.demo = 1; drawRow(R_MODE); }
-      else if (B_SANTA.hit(px, py))                { saveChanges(); Serial.println("[menu] santa"); return MENU_SANTA; }
+#if WX_FEATURES
+      else if (choice(R_WX, 0, 2).hit(px, py))     { S.wx = 0; drawRow(R_WX); }
+      else if (choice(R_WX, 1, 2).hit(px, py))     { S.wx = 1; drawRow(R_WX); }
+      else if (choice(R_ALERTS, 0, 2).hit(px, py)) { S.alerts = 0; drawRow(R_ALERTS); }
+      else if (choice(R_ALERTS, 1, 2).hit(px, py)) { S.alerts = 1; drawRow(R_ALERTS); }
+#endif
+      else if (B_INFO.hit(px, py))                 { showInfo(); drawAll(); lastTouch = millis(); }
       else if (B_WIFI.hit(px, py))                 { saveChanges(); restartWithDemo(false, true); }
       else if (B_DONE.hit(px, py))                 { break; }
     }

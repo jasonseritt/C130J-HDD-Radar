@@ -161,6 +161,27 @@ int16_t Gfx::drawText(const char* s, int32_t x, int32_t y, uint8_t font, bool fr
 int16_t Gfx::drawString(const char* s, int32_t x, int32_t y, uint8_t font) { return drawText(s, x, y, font, false); }
 int16_t Gfx::drawString(const char* s, int32_t x, int32_t y) { return drawText(s, x, y, _font, _free != nullptr); }
 
+int16_t Gfx::drawStringNative(const char* s, int px, int py, uint8_t font) {
+  useSmooth(font);
+  bool fill = _bg != _fg;
+  g_frame.setTextColor(_fg, _bg, fill);
+  int w = g_frame.drawString(s, px, py);
+  int h = g_frame.fontHeight();
+  mark(px - w - 2, py - h - 2, px + w + 2, py + h + 2);
+  return (int16_t)w;
+}
+
+int16_t Gfx::textWidthNative(const char* s, uint8_t font) {
+  useSmooth(font);
+  return (int16_t)g_frame.textWidth(s);
+}
+
+void Gfx::fillRectNative(int px, int py, int w, int h, uint32_t c) {
+  if (w <= 0 || h <= 0) return;
+  g_frame.fillRect(px, py, w, h, c);
+  mark(px, py, px + w, py + h);
+}
+
 int16_t Gfx::textWidth(const char* s, uint8_t font) {
   useSmooth(font);
   return (int16_t)lroundf(g_frame.textWidth(s) * 0.75f);

@@ -74,6 +74,10 @@ class Gfx {
   int16_t drawString(const String& s, int32_t x, int32_t y) { return drawString(s.c_str(), x, y); }
   int16_t textWidth(const char* s, uint8_t font);
   int16_t textWidth(const char* s);
+  // Panel-pixel drawing for the strips above/below the 3:4 layout (no scaling).
+  int16_t drawStringNative(const char* s, int px, int py, uint8_t font);
+  int16_t textWidthNative(const char* s, uint8_t font);
+  void    fillRectNative(int px, int py, int w, int h, uint32_t c);
   int16_t textWidth(const String& s) { return textWidth(s.c_str()); }
   int16_t textWidth(const String& s, uint8_t font) { return textWidth(s.c_str(), font); }
 

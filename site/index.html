@@ -71,6 +71,7 @@
   .dl a { font-weight: 700; }
   .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim); margin-left: 6px; }
   .note { border-left: 3px solid var(--amber); padding: 4px 0 4px 14px; color: var(--text); margin: 16px 0; }
+  .small { font-size: 13px; color: var(--dim); }
   footer { padding: 36px 0 60px; color: var(--dim); font-size: 14px; }
   @media (max-width: 820px) {
     .hero, .grid2, .grid3 { grid-template-columns: 1fr; }
@@ -122,6 +123,18 @@
     320&times;480 in B612, the open font Airbus designed for cockpit displays, and the picture keeps the real CMDU's 3:4 shape.
     The board sits entirely behind its glass, so a correctly proportioned bezel needs almost no extra plastic.</p>
   <figure><img src="images/ws35_screens.png" alt="The 3.5-inch version: power-up page, ARC and ROSE radar formats, and Santa crossing the radar"><figcaption>3.5" firmware <span class="mono">@VERSION_WS35@</span>. A matching CMDU case is in progress.</figcaption></figure>
+  <h3>Weather radar and NWS alerts</h3>
+  <p>The 3.5" can draw precipitation under the range rings the way an aircraft weather radar paints it. Rain goes green, yellow, red as it gets heavier,
+    with magenta for hail. Snow shows blue to white, mixed rain and snow violet, and freezing rain pink. The picture refreshes every 6 minutes and
+    follows your range and heading. Underneath the display, one line shows any National Weather Service alerts for your location. It flashes red
+    twice when a new kind of alert appears. Both can be turned off in the on-screen menu.</p>
+  <figure><img src="images/ws35_wx.png" alt="Weather radar in ARC and ROSE formats with an alert line underneath (simulated weather)"><figcaption>Demo mode shows simulated weather, marked SIM.</figcaption></figure>
+  <p class="note"><b>For fun only. Don't rely on this for weather warnings.</b> The radar picture can be several minutes old, incomplete or missing,
+    and the alert line can lag behind, abbreviate, or miss alerts entirely. For warnings and anything to do with safety or flying, use your local
+    National Weather Service office (<a href="https://www.weather.gov">weather.gov</a>), NOAA Weather Radio, local news and the emergency alerts on your phone.</p>
+  <p class="small">Radar: Environment and Climate Change Canada's North American radar composite (Canadian and US NEXRAD radars), covering Canada and the US.
+    Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence &ndash; Canada</a>.
+    Alerts: US National Weather Service (US locations only).</p>
 </div></section>
 
 <section id="parts"><div class="wrap">
@@ -179,9 +192,10 @@
   </div>
   <div>
     <figure style="max-width:300px;margin-top:40px"><img src="images/setup.png" alt="The setup instructions screen shown on the display"><figcaption>The screen shown while the setup network is up.</figcaption></figure>
-    <h3>3.5" desktop: on-screen menu</h3>
+    <h3>On-screen menu</h3>
     <p>Hold a finger on the radar for 2 seconds (a ring fills around it) to open the display menu: ARC/ROSE, range, sweep,
-      heading, brightness, live/demo, Santa and WiFi setup. Changes apply straight away, with no phone needed.</p>
+      heading, live/demo, an <b>INFO</b> page (version, WiFi, feeds) and WiFi setup. The 3.5" also has brightness and weather radar / alerts on/off.
+      Changes apply straight away, with no phone needed. A quick tap still cracks the screen, and a tap on the top band calls Santa.</p>
     <h3>Change settings later</h3>
     <p>Hold a finger on the screen during the power-up page until the cyan bar fills. The setup page opens again with
       location, heading, range, ARC/ROSE format, sweep style, updates on/off, the ADS-B feed and a factory reset.
@@ -263,8 +277,8 @@
   <div>
     <h2><small>PRIVACY</small>Security</h2>
     <ul>
-      <li>Receive-only. It downloads public flight data and, at power-up, this site's update file, all over HTTPS.</li>
-      <li>The only thing it sends is the location you enter, so the feed can return nearby traffic.</li>
+      <li>Receive-only. It downloads public flight data, weather data on the 3.5", and at power-up this site's update file, all over HTTPS.</li>
+      <li>The only thing it sends is the location you enter, so the feeds can return nearby traffic, radar and alerts.</li>
       <li>No camera, microphone, accounts or open ports. Your WiFi password stays on the device.</li>
       <li>The setup network only runs during first setup, or when someone holds the screen at power-up, and closes after 3 minutes.</li>
       <li>Keep it off government and work networks. Demo mode runs with WiFi off.</li>

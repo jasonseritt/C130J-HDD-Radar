@@ -1,1 +1,1 @@
-On-screen settings menu: hold a finger on the radar for 2 seconds. Easier-to-see trail dots, finer snow, bolder sweep highlight.
+Weather radar (rain/snow colors) and an NWS alert line; INFO page in the menu. For fun only, not for weather warnings.

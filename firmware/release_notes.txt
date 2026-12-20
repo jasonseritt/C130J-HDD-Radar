@@ -1,1 +1,1 @@
-Fixes the half-pressed touchscreen adjustment from 1.1.2.
+Settings menu: hold a finger on the radar for 2 seconds. Easier-to-see trail dots and sweep highlight.

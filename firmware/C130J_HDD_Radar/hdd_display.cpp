@@ -6,6 +6,9 @@
 #include "hdd_display.h"
 #include <time.h>
 #include "festive.h"
+#if WX_FEATURES
+#include "wx.h"
+#endif
 
 static int  CX, CY, R;
 static bool ARC;
@@ -199,6 +202,15 @@ static uint16_t threatColor(Threat th) {
   return th == T_RA ? C_RED : th == T_TA ? C_AMBER : C_CYAN;
 }
 
+static void wideLine(int x0, int y0, int x1, int y1, uint16_t c) {   // ~2 px
+#if BOARD_WS35
+  spr.drawWideLine(x0, y0, x1, y1, c);
+#else
+  spr.drawLine(x0, y0, x1, y1, c);
+  spr.drawLine(x0 + 1, y0, x1 + 1, y1, c);
+#endif
+}
+
 static bool inBox(float x, float y) {
   if (!(x > 3 && x < 237 && y > TOP_Y && y < BOT_Y)) return false;
   if (!ARC) { float dx = x - CX, dy = y - CY; return dx * dx + dy * dy <= (R - 2) * (R - 2); }
@@ -240,15 +252,11 @@ static void drawTraffic(const TrafficSnapshot& s, Closest& best, int& emerg) {
       float hN, hE, hx, hy;
       offsetNm(t.histLat[k], t.histLon[k], hN, hE);
       projectNE(hN, hE, hx, hy);
-#if BOARD_WS35
       if (inBox(hx, hy)) {                        // cyan dots, larger + brighter when recent
         static const uint16_t fade[HIST_LEN] = { 0x07FF, 0x05F7, 0x04F3, 0x03CF, 0x02AB, 0x01A7 };
         int sz = k < 2 ? 3 : 2;
         spr.fillRect((int)hx - sz / 2, (int)hy - sz / 2, sz, sz, fade[k < HIST_LEN ? k : HIST_LEN - 1]);
       }
-#else
-      if (inBox(hx, hy)) spr.fillRect((int)hx, (int)hy, 2, 2, k < 2 ? C_DIMCYAN : C_GRAY);
-#endif
     }
 
     float fx, fy; projectNE(dN, dE, fx, fy);
@@ -258,19 +266,11 @@ static void drawTraffic(const TrafficSnapshot& s, Closest& best, int& emerg) {
 
     drawSymbol(x, y, th);
     if (sweptRecently(fx, fy)) {                  // brief white "paint" as the sweep passes
-#if BOARD_WS35
       if (th == T_OTHER || th == T_PROX) {          // double-width white diamond
-        spr.drawWideLine(x, y - 7, x + 7, y, C_WHITE); spr.drawWideLine(x + 7, y, x, y + 7, C_WHITE);
-        spr.drawWideLine(x, y + 7, x - 7, y, C_WHITE); spr.drawWideLine(x - 7, y, x, y - 7, C_WHITE);
+        wideLine(x, y - 7, x + 7, y, C_WHITE); wideLine(x + 7, y, x, y + 7, C_WHITE);
+        wideLine(x, y + 7, x - 7, y, C_WHITE); wideLine(x - 7, y, x, y - 7, C_WHITE);
       } else if (th == T_TA) { spr.drawCircle(x, y, 6, C_WHITE); spr.drawCircle(x, y, 7, C_WHITE); }
       else { spr.drawRect(x - 6, y - 6, 13, 13, C_WHITE); spr.drawRect(x - 7, y - 7, 15, 15, C_WHITE); }
-#else
-      if (th == T_OTHER || th == T_PROX) {
-        spr.drawLine(x, y - 6, x + 6, y, C_WHITE); spr.drawLine(x + 6, y, x, y + 6, C_WHITE);
-        spr.drawLine(x, y + 6, x - 6, y, C_WHITE); spr.drawLine(x - 6, y, x, y - 6, C_WHITE);
-      } else if (th == T_TA) spr.drawCircle(x, y, 6, C_WHITE);
-      else spr.drawRect(x - 6, y - 6, 13, 13, C_WHITE);
-#endif
     }
 
     // relative altitude tag (hundreds of feet), above if higher, below if lower
@@ -370,6 +370,9 @@ static void drawFooter(const TrafficSnapshot& s, const Closest& best, int emerg)
 
 void hddDraw(const TrafficSnapshot& s) {
   spr.fillSprite(C_BLACK);
+#if WX_FEATURES
+  wxDrawRadar(CX, CY, R, ARC, TOP_Y, BOT_Y);       // under rings and traffic
+#endif
   drawSweep();
   drawRangeRings();
   drawCompass();
@@ -384,6 +387,9 @@ void hddDraw(const TrafficSnapshot& s) {
   if (santaActive() && emerg < 0) { spr.drawFastHLine(0, 296, 240, C_GRAY); santaFooter(); }
   else drawFooter(s, best, emerg);
   if (snowEnabled()) snowDraw();
+#if WX_FEATURES
+  wxDrawStrips();                                  // status / key above, NWS alert line below
+#endif
 }
 
 // Santa zone: the whole top band (header + heading box), full width.

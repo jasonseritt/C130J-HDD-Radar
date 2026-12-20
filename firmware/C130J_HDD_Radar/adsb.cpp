@@ -289,6 +289,23 @@ void adsbStart() {
   xTaskCreatePinnedToCore(fetchTask, "adsb", 16384, nullptr, 1, nullptr, 0);
 }
 
+#if DEVICE_MENU
+String adsbFeedHost() {
+  if (g_demo || s_nFeeds == 0) return "demo";
+  String u = s_feeds[s_feedIdx];
+  int a = u.indexOf("://"); a = a < 0 ? 0 : a + 3;
+  int b = u.indexOf('/', a);
+  return b < 0 ? u.substring(a) : u.substring(a, b);
+}
+
+void adsbStatus(uint8_t& n, uint32_t& lastOkMs, bool& ok, int16_t& lastErr) {
+  if (g_demo) { TrafficSnapshot* s = new TrafficSnapshot; demoSnapshot(*s); n = s->n; lastOkMs = s->lastOkMs; ok = s->ok; lastErr = s->lastErr; delete s; return; }
+  xSemaphoreTake(s_mtx, portMAX_DELAY);
+  n = s_shared.n; lastOkMs = s_shared.lastOkMs; ok = s_shared.ok; lastErr = s_shared.lastErr;
+  xSemaphoreGive(s_mtx);
+}
+#endif
+
 void adsbSnapshot(TrafficSnapshot& out) {
   if (g_demo) { demoSnapshot(out); return; }
   xSemaphoreTake(s_mtx, portMAX_DELAY);

@@ -16,6 +16,8 @@ struct Settings {
   bool   autoUpd;     // check for software updates at power-up
 #if BOARD_WS35
   uint8_t bright;     // backlight, percent
+  bool   wx;          // weather radar overlay
+  bool   alerts;      // NWS alert line
 #endif
 };
 extern Settings g_set;
