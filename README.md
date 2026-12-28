@@ -129,6 +129,8 @@ Print with a 0.4 mm nozzle at 0.16–0.2 mm layers. The snap ridges and engraved
 
 It has been printed and assembled. Print orientations, hardware and optional fit tests are in [case/ws35/README.md](case/ws35/README.md).
 
+<img src="docs/images/photo_ws35_stand.jpg" width="380" alt="The finished 3.5-inch unit in its printed case and desk stand">
+
 ![3.5" case](docs/images/case35_preview.png)
 
 ## Security

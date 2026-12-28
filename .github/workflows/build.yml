@@ -89,7 +89,7 @@ jobs:
           CORE="$HOME/.arduino15/packages/esp32/hardware/esp32/2.0.17"
           mkdir -p _site/firmware _site/downloads _site/images
           cp -r site/* _site/
-          cp docs/images/*.png _site/images/ || true
+          cp docs/images/*.png docs/images/*.jpg _site/images/ || true
 
           # 2.4" ornament: app image for updates, merged image for the browser flasher
           cp build/C130J_HDD_Radar.ino.bin _site/firmware/C130J_HDD_Radar.bin

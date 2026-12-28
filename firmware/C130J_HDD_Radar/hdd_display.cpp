@@ -257,7 +257,7 @@ static void drawRunways() {
     projectNE(w.n0, w.e0, x0, y0);
     projectNE(w.n1, w.e1, x1, y1);
     if (!clipSeg(x0, y0, x1, y1)) continue;
-    spr.drawBar(x0, y0, x1, y1, 4.0f, C_RWY);      // ~4 panel px, about 0.04 in
+    spr.drawBar(x0, y0, x1, y1, 2.0f, C_RWY);      // ~2 panel px, a thin centreline
   }
 }
 #endif

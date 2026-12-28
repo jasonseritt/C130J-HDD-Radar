@@ -1,1 +1,1 @@
-Runways near you (3,000 ft and longer) on the radar, on/off in the menu. Fixes an update being skipped for good if power was lost mid-download.
+Thinner runway lines.
