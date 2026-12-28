@@ -118,7 +118,7 @@
   <figure style="max-width:560px"><img src="images/santa.png" alt="Santa's sleigh and reindeer crossing the radar display"><figcaption>NORAD is tracking.</figcaption></figure>
     <h3>On-screen menu</h3>
     <p>Hold a finger on the radar for 2 seconds (a ring fills around it) to open the menu: ARC/ROSE, range, sweep style, heading, live or demo,
-      an <b>INFO</b> page (version, WiFi, data feeds) and a shortcut to WiFi setup. The 3.5" adds brightness and weather radar / alert switches.
+      an <b>INFO</b> page (version, WiFi, data feeds) and a shortcut to WiFi setup. The 3.5" adds brightness and switches for weather radar, alerts and runways.
       Changes apply straight away, with no phone needed. A quick tap still does what it always did.</p>
 </div></section>
 
@@ -126,7 +126,7 @@
   <h2><small>NEW</small>3.5" desktop version</h2>
   <p>The same display on a larger screen for a desk or shelf: the Waveshare ESP32-S3-Touch-LCD-3.5. Every screen is redrawn natively at
     320&times;480 in B612, the open font Airbus designed for cockpit displays, and the radar keeps the real CMDU's 3:4 shape.
-    On top of everything the ornament does, it adds <b>weather radar</b>, an <b>NWS alert line</b>, adjustable brightness and the full on-screen menu,
+    On top of everything the ornament does, it adds <b>weather radar</b>, an <b>NWS alert line</b>, <b>runways</b>, adjustable brightness and the full on-screen menu,
     and it fits a CMDU-style case with mounting ears and real screws (see <a href="#case">Case</a>).</p>
   <figure><img src="images/ws35_screens.png" alt="The 3.5-inch version: power-up page, ARC and ROSE radar formats, and Santa crossing the radar"><figcaption>3.5" firmware <span class="mono">@VERSION_WS35@</span>.</figcaption></figure>
   <h3>Weather radar and NWS alerts</h3>
@@ -138,9 +138,15 @@
   <p class="note"><b>For fun only. Don't rely on this for weather warnings.</b> The radar picture can be several minutes old, incomplete or missing,
     and the alert line can lag behind, abbreviate, or miss alerts entirely. For warnings and anything to do with safety or flying, use your local
     National Weather Service office (<a href="https://www.weather.gov">weather.gov</a>), NOAA Weather Radio, local news and the emergency alerts on your phone.</p>
+  <h3>Runways</h3>
+  <p>The 3.5" draws the runways near you under the traffic, turning with your heading and scaling with range, so you can see aircraft lining up
+    on final. It shows runways of 3,000 ft and longer, which keeps grass strips from cluttering the scope, and it works offline in demo mode too.
+    About 12,600 runways worldwide are built into the firmware. Turn them off in the on-screen menu.</p>
+  <figure><img src="images/ws35_runways.png" alt="Runways drawn on the radar in ARC and ROSE formats, and the on-screen menu with the RUNWAYS switch"><figcaption>Runways at 10 and 20 NM, and the menu.</figcaption></figure>
   <p class="small">Radar: Environment and Climate Change Canada's North American radar composite (Canadian and US NEXRAD radars), covering Canada and the US.
     Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence &ndash; Canada</a>.
-    Alerts: US National Weather Service (US locations only).</p>
+    Alerts: US National Weather Service (US locations only).
+    Runways: <a href="https://ourairports.com/data/">OurAirports</a> (public domain).</p>
 </div></section>
 
 <section id="parts"><div class="wrap">
@@ -157,9 +163,9 @@
     <tr><td>Waveshare ESP32-S3-Touch-LCD-3.5</td><td>The standard version (not the "-C" with case and camera). ESP32-S3 with 8 MB PSRAM, ST7796 320&times;480 IPS, capacitive touch.</td></tr>
     <tr><td>USB-C cable and charger</td><td>For power and flashing.</td></tr>
       <tr><td>3D-printed case</td><td>Shell, back and optional desk stand. See <a href="#case">Case</a>.</td></tr>
-      <tr><td>4 &times; M2.5 &times; 14 mm screws</td><td>2 hex head (top ears) and 2 socket cap (bottom). They thread straight into the printed back; no nuts. The board itself needs no screws.</td></tr>
+      <tr><td>4 &times; M2.5 screws, 6&ndash;14 mm long</td><td>2 hex head (top ears) and 2 socket cap (bottom). They thread straight into the printed back; no nuts. The board itself needs no screws.</td></tr>
     </table>
-  <p class="muted">Other CYD sizes and clones may work but haven't been tested; the case is modeled on the 2.4" board.</p>
+  <p class="muted">Other CYD sizes and clones may work but haven't been tested; the ornament case is modeled on the 2.4" board.</p>
 </div></section>
 
 <section id="flash"><div class="wrap">
@@ -235,19 +241,21 @@
 <section id="case"><div class="wrap">
   <h2><small>HARDWARE</small>3D-printed cases</h2>
     <h3>3.5" desktop</h3>
-    <figure><img src="images/case35_preview.png" alt="Rendered CMDU-style case for the 3.5-inch display: front with the radar on screen, angled view, in its desk stand, and the back"><figcaption>Trapezoid mounting ears and a flat bottom band, four forward-facing M2.5 screws, the connector strip and brightness rocker, sized from the real CMDU.</figcaption></figure>
+    <figure><img src="images/case35_preview.png" alt="Rendered CMDU-style case for the 3.5-inch display: front with the radar on screen, angled view, in its desk stand, and the back"><figcaption>Trapezoid mounting ears and a flat bottom band, four forward-facing M2.5 screws, and the connector strip and brightness rocker engraved on the front, sized from the real CMDU.</figcaption></figure>
     <div class="grid2">
       <div>
         <ul>
-          <li><b>Shell</b>: print face up (open back on the bed). <b>Back</b>: outside face down. No supports.</li>
-          <li>Print the small <b>FITTEST</b> pairs first (top and bottom slices of the real parts) to check the glass, screws and USB on your printer.</li>
-          <li>Drop the board face down into the shell from the back, lay the back on (the board's standoffs locate in it) and drive the four M2.5 screws from the front. They self-thread into the back: no nuts, no board screws.</li>
+          <li><b>Shell</b>: print face down. The front is flat with engraved details, so it prints clean; it needs supports only under the set-back ear and band faces. <b>Back</b>: outside face down.</li>
+          <li>Optional: the small <b>FITTEST</b> pairs (top and bottom slices of the real parts) are a quick check of the glass, screws and USB on your printer.</li>
+          <li>Drop the board face down into the shell from the back, lay the back on (the board's standoffs locate in it) and drive the four M2.5 screws from the front.
+            They self-thread into the back right behind a 2 mm front plate, so any length from 6 to 14 mm works. No nuts, no board screws.</li>
           <li>The USB-C port and two button pin holes are on the bottom edge.</li>
         </ul>
       </div>
       <div>
-        <p class="muted">Checked against Waveshare's own 3D model of the board, in place and along the path it drops in on.
-          The <b>desk stand</b> (15&deg;, cable out the back) is included but hasn't been test-printed yet.
+        <p class="muted">Printed and assembled, and checked against Waveshare's own 3D model of the board, in place and along the path it drops in on.
+          The 15&deg; <b>desk stand</b> leaves room under the case for the supplied USB-C cable to bend and run out the back.
+          It's sturdy and doesn't tip.
           The CadQuery script is in the repo if you want to adjust clearances.</p>
       </div>
     </div>

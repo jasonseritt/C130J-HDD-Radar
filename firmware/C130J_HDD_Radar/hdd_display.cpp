@@ -9,6 +9,9 @@
 #if WX_FEATURES
 #include "wx.h"
 #endif
+#if RWY_FEATURES
+#include "rwy.h"
+#endif
 
 static int  CX, CY, R;
 static bool ARC;
@@ -217,6 +220,48 @@ static bool inBox(float x, float y) {
   return true;
 }
 
+#if RWY_FEATURES
+// Runway centrelines, clipped to the radar box and the scope circle.
+static bool clipSeg(float& x0, float& y0, float& x1, float& y1) {
+  float dx = x1 - x0, dy = y1 - y0, t0 = 0, t1 = 1;
+  auto edge = [&](float p, float q) {                 // Liang-Barsky
+    if (p == 0) return q >= 0;
+    float t = q / p;
+    if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+    else       { if (t < t0) return false; if (t < t1) t1 = t; }
+    return true;
+  };
+  if (!edge(-dx, x0 - 3) || !edge(dx, 237 - x0) || !edge(-dy, y0 - TOP_Y) || !edge(dy, BOT_Y - y0)) return false;
+  float r = R - 2, fx = x0 - CX, fy = y0 - CY;        // and inside the scope circle
+  float A = dx * dx + dy * dy, B = 2 * (fx * dx + fy * dy), C = fx * fx + fy * fy - r * r;
+  if (A < 1e-6f) return C <= 0;
+  float disc = B * B - 4 * A * C;
+  if (disc <= 0) return false;
+  float s = sqrtf(disc), c0 = (-B - s) / (2 * A), c1 = (-B + s) / (2 * A);
+  if (c0 > t0) t0 = c0;
+  if (c1 < t1) t1 = c1;
+  if (t0 >= t1) return false;
+  float ax = x0 + dx * t0, ay = y0 + dy * t0;
+  x1 = x0 + dx * t1; y1 = y0 + dy * t1; x0 = ax; y0 = ay;
+  return true;
+}
+
+static void drawRunways() {
+  if (!g_set.rwy) return;
+  int n; const RwyNm* r = rwyNearby(g_set.lat, g_set.lon, n);
+  float lim = g_set.rangeNm * 1.2f;                   // the box never reaches past this
+  for (int i = 0; i < n; i++) {
+    const RwyNm& w = r[i];
+    if (fminf(fabsf(w.n0), fabsf(w.n1)) > lim || fminf(fabsf(w.e0), fabsf(w.e1)) > lim) continue;
+    float x0, y0, x1, y1;
+    projectNE(w.n0, w.e0, x0, y0);
+    projectNE(w.n1, w.e1, x1, y1);
+    if (!clipSeg(x0, y0, x1, y1)) continue;
+    spr.drawBar(x0, y0, x1, y1, 4.0f, C_RWY);      // ~4 panel px, about 0.04 in
+  }
+}
+#endif
+
 struct Closest { int idx; float d; int relFt; };
 
 static void drawTraffic(const TrafficSnapshot& s, Closest& best, int& emerg) {
@@ -372,6 +417,9 @@ void hddDraw(const TrafficSnapshot& s) {
   spr.fillSprite(C_BLACK);
 #if WX_FEATURES
   wxDrawRadar(CX, CY, R, ARC, TOP_Y, BOT_Y);       // under rings and traffic
+#endif
+#if RWY_FEATURES
+  drawRunways();                                   // above weather, under traffic
 #endif
   drawSweep();
   drawRangeRings();

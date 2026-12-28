@@ -9,11 +9,16 @@
 #if WX_FEATURES
 #include "wx.h"
 #endif
+#if RWY_FEATURES
+#include "rwy.h"
+#endif
 
 // ---------- layout ----------
 struct Box { int x, y, w, h; bool hit(int px, int py) const { return px >= x - 3 && px < x + w + 3 && py >= y - 3 && py < y + h + 3; } };
 
-#if WX_FEATURES
+#if RWY_FEATURES
+static const int ROW_Y0 = 44, ROW_H = 26, BTN_H = 23, LBL_X = 8, COL_X = 84;   // 9 rows
+#elif WX_FEATURES
 static const int ROW_Y0 = 44, ROW_H = 29, BTN_H = 25, LBL_X = 8, COL_X = 84;   // 8 rows
 #elif BOARD_WS35
 static const int ROW_Y0 = 46, ROW_H = 38, BTN_H = 28, LBL_X = 8, COL_X = 84;
@@ -35,8 +40,10 @@ static Box stepUp(int r)   { return { COL_X + 102, rowY(r), 46, BTN_H }; }
 static Box stepVal(int r)  { return { COL_X + 48, rowY(r), 52, BTN_H }; }
 #endif
 
-enum Row { R_FORMAT, R_RANGE, R_SWEEP, R_HEADING, R_BRIGHT, R_MODE, R_WX, R_ALERTS };
-#if WX_FEATURES
+enum Row { R_FORMAT, R_RANGE, R_SWEEP, R_HEADING, R_BRIGHT, R_MODE, R_WX, R_ALERTS, R_RWY };
+#if RWY_FEATURES
+static const int LAST_ROW = R_RWY;
+#elif WX_FEATURES
 static const int LAST_ROW = R_ALERTS;
 #else
 static const int LAST_ROW = R_MODE;
@@ -47,7 +54,11 @@ static const int RANGES[] = { 5, 10, 20, 40, 80 };
 static const int NRANGES = sizeof(RANGES) / sizeof(RANGES[0]);
 
 // ---------- working copy ----------
-struct MenuState { int mode, rangeIdx, sweep, heading, bright, demo, wx, alerts; };
+struct MenuState { int mode, rangeIdx, sweep, heading, bright, demo, wx, alerts;
+#if RWY_FEATURES
+  int rwy;
+#endif
+};
 static MenuState S;
 
 static int nearestRange(int nm) {
@@ -115,6 +126,12 @@ static void drawRow(int r) {
       button(choice(r, 0, 2), "OFF", !S.alerts);
       button(choice(r, 1, 2), "ON", S.alerts);
       break;
+#if RWY_FEATURES
+    case R_RWY:
+      button(choice(r, 0, 2), "OFF", !S.rwy);
+      button(choice(r, 1, 2), "ON", S.rwy);
+      break;
+#endif
   }
 }
 
@@ -125,7 +142,7 @@ static void drawAll() {
   tft.setTextColor(C_CYAN, C_BLACK);
   tft.drawString("DISPLAY MENU", 120, 22, 4);
   tft.drawFastHLine(14, 38, 212, C_DIMCYAN);
-  const char* names[] = { "FORMAT", "RANGE", "SWEEP", "HEADING", "BRIGHT", "MODE", "WX RADAR", "ALERTS" };
+  const char* names[] = { "FORMAT", "RANGE", "SWEEP", "HEADING", "BRIGHT", "MODE", "WX RADAR", "ALERTS", "RUNWAYS" };
   for (int r = 0; r <= LAST_ROW; r++) {
     if (r == R_BRIGHT && !BOARD_WS35) continue;           // 2.4": backlight is on/off only
     label(r, names[r]); drawRow(r);
@@ -162,6 +179,10 @@ static void saveChanges() {
   g_set.wx = S.wx != 0; g_set.alerts = S.alerts != 0;
   if (wxChanged) wxRequestRefresh();
 #endif
+#if RWY_FEATURES
+  if ((S.rwy != 0) != g_set.rwy) changed = true;
+  g_set.rwy = S.rwy != 0;
+#endif
   if (!changed) return;
   Preferences p;
   p.begin("hdd", false);
@@ -175,6 +196,9 @@ static void saveChanges() {
 #if WX_FEATURES
   p.putBool("wx", g_set.wx);
   p.putBool("alrt", g_set.alerts);
+#endif
+#if RWY_FEATURES
+  p.putBool("rwy", g_set.rwy);
 #endif
   p.end();
   Serial.printf("[menu] saved: %s, %d NM, sweep %d, hdg %03d\n",
@@ -255,6 +279,11 @@ static void drawInfo() {
   else infoLine(y, "NWS", w.alertErr ? "error " + String(w.alertErr) : String("waiting"), C_AMBER);
   y += dy;
 #endif
+#if RWY_FEATURES
+  if (!g_set.rwy) infoLine(y, "RWY", "off", C_GRAY);
+  else { int n; rwyNearby(g_set.lat, g_set.lon, n); infoLine(y, "RWY", String(n) + " within " + String(RWY_RADIUS_NM) + " NM"); }
+  y += dy;
+#endif
   uint32_t up = millis() / 1000;
   char ut[24]; snprintf(ut, sizeof ut, "%lud %luh %lum", (unsigned long)(up / 86400), (unsigned long)(up / 3600 % 24), (unsigned long)(up / 60 % 60));
   infoLine(y, "UP", ut); y += dy;
@@ -297,7 +326,11 @@ MenuResult menuRun() {
   int wx = 0, al = 0;
 #endif
   S = { g_set.mode, nearestRange(g_set.rangeNm), g_set.sweep, ((g_set.heading % 360) + 360) % 360,
-        bright, g_demo ? 1 : 0, wx, al };
+        bright, g_demo ? 1 : 0, wx, al
+#if RWY_FEATURES
+        , g_set.rwy
+#endif
+      };
   drawAll();
   Serial.println("[menu] open");
 
@@ -334,6 +367,10 @@ MenuResult menuRun() {
       else if (choice(R_WX, 1, 2).hit(px, py))     { S.wx = 1; drawRow(R_WX); }
       else if (choice(R_ALERTS, 0, 2).hit(px, py)) { S.alerts = 0; drawRow(R_ALERTS); }
       else if (choice(R_ALERTS, 1, 2).hit(px, py)) { S.alerts = 1; drawRow(R_ALERTS); }
+#endif
+#if RWY_FEATURES
+      else if (choice(R_RWY, 0, 2).hit(px, py))    { S.rwy = 0; drawRow(R_RWY); }
+      else if (choice(R_RWY, 1, 2).hit(px, py))    { S.rwy = 1; drawRow(R_RWY); }
 #endif
       else if (B_INFO.hit(px, py))                 { showInfo(); drawAll(); lastTouch = millis(); }
       else if (B_WIFI.hit(px, py))                 { saveChanges(); restartWithDemo(false, true); }

@@ -40,6 +40,26 @@ jobs:
           cp firmware/TFT_eSPI_User_Setup/User_Setup.h "$HOME/Arduino/libraries/TFT_eSPI/User_Setup.h"
           pip install esptool==4.5.1 cryptography
 
+      - name: Refresh runway data (3.5")
+        # Rebuilds runways_data.h from the current OurAirports data so every release
+        # ships an up-to-date list. If the download fails or looks wrong, the copy
+        # committed in the repo is used instead and the build carries on.
+        run: |
+          F=firmware/C130J_HDD_Radar/runways_data.h
+          OLD=$(sed -n 's/.*RWY_COUNT = \([0-9]*\).*/\1/p' "$F")
+          if python3 tools/make_runways.py; then
+            NEW=$(sed -n 's/.*RWY_COUNT = \([0-9]*\).*/\1/p' "$F")
+            if [ -z "$NEW" ] || [ "$NEW" -lt 10000 ] || [ "$NEW" -gt 30000 ]; then
+              echo "::warning::Runway refresh gave '$NEW' runways; using the committed list ($OLD)"
+              git checkout -- "$F"
+            else
+              echo "Runways: $OLD in the repo, $NEW from OurAirports today"
+            fi
+          else
+            echo "::warning::OurAirports download failed; using the committed runway list ($OLD)"
+            git checkout -- "$F"
+          fi
+
       - name: Compile
         run: |
           # 2.4" ornament

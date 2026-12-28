@@ -1,2 +1,11 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Keep text files LF in the repo and in every checkout (the firmware, scripts and
+# workflow are all LF already). This also stops Windows Git's "LF will be replaced
+# by CRLF" warnings.
+* text=auto eol=lf
+
+# Binary files: never convert
+*.png binary
+*.jpg binary
+*.stl binary
+*.bin binary
+*.zip binary

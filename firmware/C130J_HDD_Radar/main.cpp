@@ -66,6 +66,7 @@ static void loadSettings() {
   g_set.bright    = p.getUChar("bri", 100);
   g_set.wx        = p.getBool("wx", true);
   g_set.alerts    = p.getBool("alrt", true);
+  g_set.rwy       = p.getBool("rwy", true);
 #endif
   p.end();
 }
@@ -87,6 +88,7 @@ static void saveSettings() {
   p.putUChar("bri", g_set.bright);
   p.putBool("wx", g_set.wx);
   p.putBool("alrt", g_set.alerts);
+  p.putBool("rwy", g_set.rwy);
 #endif
   p.end();
   Serial.println("[cfg] settings saved");

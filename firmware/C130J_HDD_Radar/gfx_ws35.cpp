@@ -106,6 +106,20 @@ void Gfx::drawWideLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint32_t 
   mark(min(a, d), min(b, e), max(a, d) + 2, max(b, e) + 2);
 }
 
+void Gfx::drawBar(float x0, float y0, float x1, float y1, float widthPx, uint32_t c) {
+  const float k = 4.0f / 3.0f;
+  float a = x0 * k, b = y0 * k + OY, d = x1 * k, e = y1 * k + OY;
+  float dx = d - a, dy = e - b, len = sqrtf(dx * dx + dy * dy);
+  if (len < 0.5f) { g_frame.fillRect(lroundf(a) - 1, lroundf(b) - 1, 3, 3, c); mark(lroundf(a) - 1, lroundf(b) - 1, lroundf(a) + 2, lroundf(b) + 2); return; }
+  float px = -dy / len * widthPx * 0.5f, py = dx / len * widthPx * 0.5f;
+  int ax = lroundf(a + px), ay = lroundf(b + py), bx = lroundf(a - px), by = lroundf(b - py);
+  int cx = lroundf(d - px), cy = lroundf(e - py), ex = lroundf(d + px), ey = lroundf(e + py);
+  g_frame.fillTriangle(ax, ay, bx, by, cx, cy, c);
+  g_frame.fillTriangle(ax, ay, cx, cy, ex, ey, c);
+  mark(min(min(ax, bx), min(cx, ex)), min(min(ay, by), min(cy, ey)),
+       max(max(ax, bx), max(cx, ex)) + 1, max(max(ay, by), max(cy, ey)) + 1);
+}
+
 void Gfx::drawCircle(int32_t x, int32_t y, int32_t r, uint32_t c) {
   int cx = sx(x), cy = sy(y), rr = sl(r);
   g_frame.drawCircle(cx, cy, rr, c);

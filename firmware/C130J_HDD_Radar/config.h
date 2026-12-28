@@ -96,7 +96,7 @@
 // Each board family has its own version and update file, so releasing one never
 // offers anything to the other. Bump a version (and its release notes) to release.
 #define FW_VERSION_CYD       "1.1.5"   // 2.4" ornament   -> update.json,      firmware/release_notes.txt
-#define FW_VERSION_WS35      "1.2.2"   // 3.5" desktop    -> update-ws35.json, firmware/release_notes_ws35.txt
+#define FW_VERSION_WS35      "1.2.3"   // 3.5" desktop    -> update-ws35.json, firmware/release_notes_ws35.txt
 #define UPDATE_BASE          "https://jasonseritt.github.io/C130J-HDD-Radar/"
 #if BOARD_WS35
   #define FW_VERSION         FW_VERSION_WS35
@@ -138,6 +138,15 @@
 #define ALERT_URL            "https://api.weather.gov/alerts/active?point=%.4f,%.4f"
 #define ALERT_INTERVAL_MS    180000    // every 3 min
 #define NWS_USER_AGENT       "(C130J-HDD-Radar, github.com/jasonseritt/C130J-HDD-Radar)"
+
+// ---------- Runways (3.5" desktop only) ----------
+// Runway centrelines from OurAirports (public domain), built into the firmware by
+// tools/make_runways.py: open runways of 3,000 ft or longer with surveyed ends.
+// Drawn above the weather and under the traffic. On/off in the menu.
+#define RWY_FEATURES         BOARD_WS35
+#define RWY_RADIUS_NM        85        // keep runways this close to home (largest range + margin)
+#define RWY_MAX_NEAR         300       // nearest ones kept if an area has more
+#define C_RWY                0xC618    // light grey, apart from the cyan traffic
 
 // ---------- CMDU power-up page ----------
 #define CMDU_SERIAL          "03094"

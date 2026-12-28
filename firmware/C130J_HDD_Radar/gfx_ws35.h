@@ -57,6 +57,7 @@ class Gfx {
   void drawPixel(int32_t x, int32_t y, uint32_t c);
   void drawFinePixel(int32_t x, int32_t y, int n, uint32_t c);   // n x n panel pixels
   void drawWideLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint32_t c);  // ~2 panel px
+  void drawBar(float x0, float y0, float x1, float y1, float widthPx, uint32_t c); // filled, sub-pixel ends
   void drawCircle(int32_t x, int32_t y, int32_t r, uint32_t c);
   void fillCircle(int32_t x, int32_t y, int32_t r, uint32_t c);
   void fillTriangle(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t c);

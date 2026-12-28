@@ -18,6 +18,7 @@ struct Settings {
   uint8_t bright;     // backlight, percent
   bool   wx;          // weather radar overlay
   bool   alerts;      // NWS alert line
+  bool   rwy;         // runway overlay
 #endif
 };
 extern Settings g_set;
