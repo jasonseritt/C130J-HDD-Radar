@@ -310,14 +310,17 @@ bool updaterCheck() {
     String base = UPDATE_URL;
     url = base.substring(0, base.lastIndexOf('/') + 1) + url;
   }
-  p.begin(NS, false); p.putString("pend", ver); p.end();
   if (install(url, size, sha, ver)) {
+    // Only a complete, verified image counts as installed. If this unit later boots
+    // the old firmware with "pend" set, the new one failed to start and rolled back.
+    // (Setting it before the download made an unplug mid-download look like a
+    // rollback, and that version was never offered again.)
+    p.begin(NS, false); p.putString("pend", ver); p.end();
     statusLine("UPDATED", "Restarting...", C_GREEN);
     Serial.printf("[upd] installed %s, restarting\n", ver);
     delay(1500);
     ESP.restart();
   }
-  p.begin(NS, false); p.remove("pend"); p.end();
   statusLine("UPDATE FAILED", "Will try again next power-up", C_AMBER);
   delay(3000);
   return true;                                                   // the check itself worked
