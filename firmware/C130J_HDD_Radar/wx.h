@@ -24,4 +24,14 @@ struct WxInfo {
 };
 void wxGetInfo(WxInfo& out);
 
+// Warning areas (NWS polygons and county outlines) for the radar to draw.
+// pts are lat,lon pairs; a NaN latitude separates rings. Hold the lock while drawing.
+enum WxPolyKind : uint8_t { WXP_TOR_W, WXP_SVR_W, WXP_FFW_W, WXP_TOR_A, WXP_SVR_A, WXP_NKIND };   // _W warning, _A watch
+bool     wxKindIsWatch(uint8_t k);
+bool     wxKindEnabled(uint8_t k);        // per the weather page settings
+uint16_t wxKindColour(uint8_t k);
+struct WxPolyRef { uint8_t kind; const float* pts; int n; };
+int  wxPolysLock(const WxPolyRef** out);   // returns how many
+void wxPolysUnlock();
+
 #endif

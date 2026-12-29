@@ -1,1 +1,1 @@
-Thinner runway lines.
+New: warning outlines on the radar, alert sounds, a WEATHER menu page and a MIL-only traffic filter. Labels no longer overlap. Hairline runways.

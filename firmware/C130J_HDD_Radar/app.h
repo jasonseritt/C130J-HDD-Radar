@@ -17,8 +17,15 @@ struct Settings {
 #if BOARD_WS35
   uint8_t bright;     // backlight, percent
   bool   wx;          // weather radar overlay
-  bool   alerts;      // NWS alert line
-  bool   rwy;         // runway overlay
+  bool   alerts;      // NWS alert line (always on since 1.2.6)
+  bool   rwy;         // runway overlay (always on since 1.2.6)
+  bool   milOnly;     // show military traffic only
+  // weather page
+  bool   wxTor, wxSvr, wxFfw;   // draw (and sound) tornado / severe t-storm / flash flood
+  bool   wxWatch;     // include watches (tornado, severe t-storm)
+  bool   alertAll;    // alert line: every alert covering home (else only the chosen types)
+  bool   sndWarn;     // klaxon for a new chosen warning
+  bool   sndChime;    // chime for a new chosen watch, and emergency squawks
 #endif
 };
 extern Settings g_set;
@@ -36,6 +43,7 @@ struct Track {
   float    trk;         // deg true
   int16_t  vrate;       // fpm
   uint16_t squawk;
+  bool     mil;         // military (feed's dbFlags bit 1, or the US military address block)
   float    seen;        // seconds since this position, at fetch time
   uint8_t  histN;
   float    histLat[HIST_LEN];

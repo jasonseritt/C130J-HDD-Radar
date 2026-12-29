@@ -136,6 +136,7 @@ void demoPublish() {
     t.alt = (int32_t)a.alt; t.hasAlt = true;
     t.gs = a.gs; t.trk = a.trk; t.hasTrk = true;
     t.vrate = (int16_t)a.vs; t.squawk = 0; t.seen = 0;
+    t.mil = !strcmp(a.type, "C130");
   }
   d_shared.n = DEMO_N;
   d_shared.fetchMs = d_shared.lastOkMs = millis();

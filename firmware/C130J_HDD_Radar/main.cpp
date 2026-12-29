@@ -26,6 +26,9 @@
 #endif
 #if DEVICE_MENU
 #include "menu.h"
+#if SND_FEATURES
+#include "snd.h"
+#endif
 #endif
 
 #if !BOARD_WS35
@@ -65,8 +68,16 @@ static void loadSettings() {
 #if BOARD_WS35
   g_set.bright    = p.getUChar("bri", 100);
   g_set.wx        = p.getBool("wx", true);
-  g_set.alerts    = p.getBool("alrt", true);
-  g_set.rwy       = p.getBool("rwy", true);
+  g_set.alerts    = true;                  // alerts and runways are always on
+  g_set.rwy       = true;
+  g_set.milOnly   = p.getBool("mil", false);
+  g_set.wxTor     = p.getBool("wtor", true);
+  g_set.wxSvr     = p.getBool("wsvr", true);
+  g_set.wxFfw     = p.getBool("wffw", true);
+  g_set.wxWatch   = p.getBool("wwch", true);
+  g_set.alertAll  = p.getBool("wall", true);
+  g_set.sndWarn   = p.getBool("sndw", true);
+  g_set.sndChime  = p.getBool("sndc", true);
 #endif
   p.end();
 }
@@ -87,8 +98,10 @@ static void saveSettings() {
 #if BOARD_WS35
   p.putUChar("bri", g_set.bright);
   p.putBool("wx", g_set.wx);
-  p.putBool("alrt", g_set.alerts);
-  p.putBool("rwy", g_set.rwy);
+  p.putBool("mil", g_set.milOnly);
+  p.putBool("wtor", g_set.wxTor);  p.putBool("wsvr", g_set.wxSvr);  p.putBool("wffw", g_set.wxFfw);
+  p.putBool("wwch", g_set.wxWatch); p.putBool("wall", g_set.alertAll);
+  p.putBool("sndw", g_set.sndWarn); p.putBool("sndc", g_set.sndChime);
 #endif
   p.end();
   Serial.println("[cfg] settings saved");
@@ -363,6 +376,9 @@ void setup() {
 
   hddBegin();
   adsbStart();
+#if SND_FEATURES
+  sndBegin();
+#endif
 #if WX_FEATURES
   wxStart();
 #endif

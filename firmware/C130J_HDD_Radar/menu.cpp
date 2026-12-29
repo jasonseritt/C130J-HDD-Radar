@@ -12,13 +12,14 @@
 #if RWY_FEATURES
 #include "rwy.h"
 #endif
+#if SND_FEATURES
+#include "snd.h"
+#endif
 
 // ---------- layout ----------
 struct Box { int x, y, w, h; bool hit(int px, int py) const { return px >= x - 3 && px < x + w + 3 && py >= y - 3 && py < y + h + 3; } };
 
-#if RWY_FEATURES
-static const int ROW_Y0 = 44, ROW_H = 26, BTN_H = 23, LBL_X = 8, COL_X = 84;   // 9 rows
-#elif WX_FEATURES
+#if WX_FEATURES
 static const int ROW_Y0 = 44, ROW_H = 29, BTN_H = 25, LBL_X = 8, COL_X = 84;   // 8 rows
 #elif BOARD_WS35
 static const int ROW_Y0 = 46, ROW_H = 38, BTN_H = 28, LBL_X = 8, COL_X = 84;
@@ -40,23 +41,23 @@ static Box stepUp(int r)   { return { COL_X + 102, rowY(r), 46, BTN_H }; }
 static Box stepVal(int r)  { return { COL_X + 48, rowY(r), 52, BTN_H }; }
 #endif
 
-enum Row { R_FORMAT, R_RANGE, R_SWEEP, R_HEADING, R_BRIGHT, R_MODE, R_WX, R_ALERTS, R_RWY };
-#if RWY_FEATURES
-static const int LAST_ROW = R_RWY;
-#elif WX_FEATURES
-static const int LAST_ROW = R_ALERTS;
+enum Row { R_FORMAT, R_RANGE, R_SWEEP, R_HEADING, R_BRIGHT, R_MODE, R_TRAF, R_WXPAGE };
+#if WX_FEATURES
+static const int LAST_ROW = R_WXPAGE;
 #else
 static const int LAST_ROW = R_MODE;
 #endif
 static const Box B_INFO = { 6, 282, 72, 32 }, B_WIFI = { 84, 282, 72, 32 }, B_DONE = { 162, 282, 72, 32 };
+static const Box B_WXPAGE = { COL_X, ROW_Y0 + 7 * ROW_H, 148, BTN_H };   // WEATHER row: opens the weather page
 
 static const int RANGES[] = { 5, 10, 20, 40, 80 };
 static const int NRANGES = sizeof(RANGES) / sizeof(RANGES[0]);
 
 // ---------- working copy ----------
-struct MenuState { int mode, rangeIdx, sweep, heading, bright, demo, wx, alerts;
-#if RWY_FEATURES
-  int rwy;
+struct MenuState { int mode, rangeIdx, sweep, heading, bright, demo;
+#if WX_FEATURES
+  int mil;
+  bool wx, tor, svr, ffw, watch, all, sndW, sndC;   // weather page
 #endif
 };
 static MenuState S;
@@ -118,18 +119,13 @@ static void drawRow(int r) {
       button(choice(r, 0, 2), "LIVE", !S.demo);
       button(choice(r, 1, 2), "DEMO", S.demo);
       break;
-    case R_WX:
-      button(choice(r, 0, 2), "OFF", !S.wx);
-      button(choice(r, 1, 2), "ON", S.wx);
+#if WX_FEATURES
+    case R_TRAF:
+      button(choice(r, 0, 2), "ALL", !S.mil);
+      button(choice(r, 1, 2), "MIL", S.mil);
       break;
-    case R_ALERTS:
-      button(choice(r, 0, 2), "OFF", !S.alerts);
-      button(choice(r, 1, 2), "ON", S.alerts);
-      break;
-#if RWY_FEATURES
-    case R_RWY:
-      button(choice(r, 0, 2), "OFF", !S.rwy);
-      button(choice(r, 1, 2), "ON", S.rwy);
+    case R_WXPAGE:
+      button(B_WXPAGE, "OPTIONS  >", false);
       break;
 #endif
   }
@@ -142,7 +138,7 @@ static void drawAll() {
   tft.setTextColor(C_CYAN, C_BLACK);
   tft.drawString("DISPLAY MENU", 120, 22, 4);
   tft.drawFastHLine(14, 38, 212, C_DIMCYAN);
-  const char* names[] = { "FORMAT", "RANGE", "SWEEP", "HEADING", "BRIGHT", "MODE", "WX RADAR", "ALERTS", "RUNWAYS" };
+  const char* names[] = { "FORMAT", "RANGE", "SWEEP", "HEADING", "BRIGHT", "MODE", "TRAFFIC", "WEATHER" };
   for (int r = 0; r <= LAST_ROW; r++) {
     if (r == R_BRIGHT && !BOARD_WS35) continue;           // 2.4": backlight is on/off only
     label(r, names[r]); drawRow(r);
@@ -174,14 +170,13 @@ static void saveChanges() {
   g_set.bright = S.bright;
 #endif
 #if WX_FEATURES
-  bool wxChanged = (S.wx != 0) != g_set.wx || (S.alerts != 0) != g_set.alerts;
-  if ((S.wx != 0) != g_set.wx || (S.alerts != 0) != g_set.alerts) changed = true;
-  g_set.wx = S.wx != 0; g_set.alerts = S.alerts != 0;
+  bool wxChanged = S.wx != g_set.wx;
+  if (wxChanged || (S.mil != 0) != g_set.milOnly || S.tor != g_set.wxTor || S.svr != g_set.wxSvr || S.ffw != g_set.wxFfw ||
+      S.watch != g_set.wxWatch || S.all != g_set.alertAll || S.sndW != g_set.sndWarn || S.sndC != g_set.sndChime) changed = true;
+  g_set.wx = S.wx; g_set.milOnly = S.mil != 0;
+  g_set.wxTor = S.tor; g_set.wxSvr = S.svr; g_set.wxFfw = S.ffw; g_set.wxWatch = S.watch;
+  g_set.alertAll = S.all; g_set.sndWarn = S.sndW; g_set.sndChime = S.sndC;
   if (wxChanged) wxRequestRefresh();
-#endif
-#if RWY_FEATURES
-  if ((S.rwy != 0) != g_set.rwy) changed = true;
-  g_set.rwy = S.rwy != 0;
 #endif
   if (!changed) return;
   Preferences p;
@@ -195,10 +190,10 @@ static void saveChanges() {
 #endif
 #if WX_FEATURES
   p.putBool("wx", g_set.wx);
-  p.putBool("alrt", g_set.alerts);
-#endif
-#if RWY_FEATURES
-  p.putBool("rwy", g_set.rwy);
+  p.putBool("mil", g_set.milOnly);
+  p.putBool("wtor", g_set.wxTor);  p.putBool("wsvr", g_set.wxSvr);  p.putBool("wffw", g_set.wxFfw);
+  p.putBool("wwch", g_set.wxWatch); p.putBool("wall", g_set.alertAll);
+  p.putBool("sndw", g_set.sndWarn); p.putBool("sndc", g_set.sndChime);
 #endif
   p.end();
   Serial.printf("[menu] saved: %s, %d NM, sweep %d, hdg %03d\n",
@@ -280,8 +275,13 @@ static void drawInfo() {
   y += dy;
 #endif
 #if RWY_FEATURES
-  if (!g_set.rwy) infoLine(y, "RWY", "off", C_GRAY);
-  else { int n; rwyNearby(g_set.lat, g_set.lon, n); infoLine(y, "RWY", String(n) + " within " + String(RWY_RADIUS_NM) + " NM"); }
+  { int n; rwyNearby(g_set.lat, g_set.lon, n); infoLine(y, "RWY", String(n) + " within " + String(RWY_RADIUS_NM) + " NM"); }
+  y += dy;
+#endif
+#if SND_FEATURES
+  if (!sndOk()) infoLine(y, "SND", "no codec", C_AMBER);
+  else infoLine(y, "SND", String(g_set.sndWarn ? "klaxon on" : "klaxon off") + (g_set.sndChime ? ", chime on" : ", chime off"),
+                (g_set.sndWarn || g_set.sndChime) ? C_GREEN : C_GRAY);
   y += dy;
 #endif
   uint32_t up = millis() / 1000;
@@ -313,6 +313,99 @@ static void showInfo() {
   while (boardReadTouch(x, y, nullptr, nullptr) && millis() - t0 < 3000) delay(20);
 }
 
+#if WX_FEATURES
+// ---------- weather page ----------
+enum WRow { W_RADAR, W_TOR, W_SVR, W_FFW, W_WATCH, W_LINE, W_KLAX, W_CHIME };
+static const Box B_BACK = B_INFO, B_TEST = B_WIFI;
+
+static bool* wFlag(int r) {
+  switch (r) {
+    case W_RADAR: return &S.wx;    case W_TOR:   return &S.tor;  case W_SVR:   return &S.svr;
+    case W_FFW:   return &S.ffw;   case W_WATCH: return &S.watch; case W_LINE:  return &S.all;
+    case W_KLAX:  return &S.sndW;  case W_CHIME: return &S.sndC;
+  }
+  return nullptr;
+}
+
+static void wDrawRow(int r) {
+  bool on = *wFlag(r);
+  if (r == W_LINE) { button(choice(r, 0, 2), "ALL", on); button(choice(r, 1, 2), "CHOSEN", !on); return; }
+  button(choice(r, 0, 2), "OFF", !on);
+  button(choice(r, 1, 2), "ON", on);
+}
+
+static void wDrawAll() {
+  tft.fillScreen(C_BLACK);
+  tft.drawRect(2, 2, 236, 316, C_DIMCYAN);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(C_CYAN, C_BLACK);
+  tft.drawString("WEATHER", 120, 22, 4);
+  tft.drawFastHLine(14, 38, 212, C_DIMCYAN);
+  const char* names[] = { "RADAR", "TORNADO", "SVR TSTM", "FLASH FLD", "WATCHES", "ALERT LINE", "KLAXON", "CHIME" };
+  for (int r = 0; r <= W_CHIME; r++) {
+    label(r, names[r]);
+    // legend: the title boxed the way that type is drawn on the radar
+    int bx = LBL_X - 4, by = rowY(r) + 2, bw = COL_X - LBL_X - 2, bh = BTN_H - 4;
+    if (r >= W_TOR && r <= W_FFW) {
+      uint8_t k = r == W_TOR ? WXP_TOR_W : r == W_SVR ? WXP_SVR_W : WXP_FFW_W;
+      tft.drawRect(bx, by, bw, bh, wxKindColour(k));                          // warnings: solid
+    } else if (r == W_WATCH) {
+      for (int i = 0; i < bw; i += 7) {                                          // watches: dashed
+        int l = min(4, bw - i);
+        tft.drawFastHLine(bx + i, by, l, C_WHITE); tft.drawFastHLine(bx + i, by + bh - 1, l, C_WHITE);
+      }
+      for (int i = 0; i < bh; i += 7) {
+        int l = min(4, bh - i);
+        tft.drawFastVLine(bx, by + i, l, C_WHITE); tft.drawFastVLine(bx + bw - 1, by + i, l, C_WHITE);
+      }
+    }
+    wDrawRow(r);
+  }
+  button(B_BACK, "BACK", false);
+#if SND_FEATURES
+  button(B_TEST, "TEST", false);
+#endif
+  button(B_DONE, "DONE", true);
+}
+
+// Returns true if DONE was pressed (close the whole menu), false for BACK / timeout.
+static bool weatherPage() {
+  wDrawAll();
+  int x, y, px = 0, py = 0;
+  bool down = true;                                        // finger is still on the OPTIONS button
+  uint32_t lastTouch = millis();
+  for (;;) {
+    if (millis() - lastTouch > MENU_TIMEOUT_S * 1000UL) return false;
+    bool now = boardReadTouch(x, y, nullptr, nullptr);
+    if (now && !down) { px = x; py = y; lastTouch = millis(); }
+    if (!now && down && px) {
+      lastTouch = millis();
+      bool hit = false;
+      for (int r = 0; r <= W_CHIME && !hit; r++) {
+        for (int i = 0; i < 2 && !hit; i++) {
+          if (!choice(r, i, 2).hit(px, py)) continue;
+          bool v = r == W_LINE ? i == 0 : i == 1;
+          *wFlag(r) = v; wDrawRow(r); hit = true;
+#if SND_FEATURES
+          if (v && r == W_KLAX)  sndPlay(SND_KLAXON, true);  // a sample, so you know it works
+          if (v && r == W_CHIME) sndPlay(SND_DING, true);
+#endif
+        }
+      }
+      if (!hit) {
+        if (B_BACK.hit(px, py)) return false;
+        if (B_DONE.hit(px, py)) return true;
+#if SND_FEATURES
+        if (B_TEST.hit(px, py)) { sndPlay(SND_KLAXON, true); sndPlay(SND_DING, true); }
+#endif
+      }
+    }
+    down = now;
+    delay(20);
+  }
+}
+#endif
+
 // ---------- the menu ----------
 MenuResult menuRun() {
 #if BOARD_WS35
@@ -320,15 +413,11 @@ MenuResult menuRun() {
 #else
   int bright = 100;
 #endif
-#if WX_FEATURES
-  int wx = g_set.wx, al = g_set.alerts;
-#else
-  int wx = 0, al = 0;
-#endif
   S = { g_set.mode, nearestRange(g_set.rangeNm), g_set.sweep, ((g_set.heading % 360) + 360) % 360,
-        bright, g_demo ? 1 : 0, wx, al
-#if RWY_FEATURES
-        , g_set.rwy
+        bright, g_demo ? 1 : 0
+#if WX_FEATURES
+        , g_set.milOnly, g_set.wx, g_set.wxTor, g_set.wxSvr, g_set.wxFfw, g_set.wxWatch, g_set.alertAll,
+        g_set.sndWarn, g_set.sndChime
 #endif
       };
   drawAll();
@@ -363,14 +452,9 @@ MenuResult menuRun() {
       else if (choice(R_MODE, 0, 2).hit(px, py))   { S.demo = 0; drawRow(R_MODE); }
       else if (choice(R_MODE, 1, 2).hit(px, py))   { S.demo = 1; drawRow(R_MODE); }
 #if WX_FEATURES
-      else if (choice(R_WX, 0, 2).hit(px, py))     { S.wx = 0; drawRow(R_WX); }
-      else if (choice(R_WX, 1, 2).hit(px, py))     { S.wx = 1; drawRow(R_WX); }
-      else if (choice(R_ALERTS, 0, 2).hit(px, py)) { S.alerts = 0; drawRow(R_ALERTS); }
-      else if (choice(R_ALERTS, 1, 2).hit(px, py)) { S.alerts = 1; drawRow(R_ALERTS); }
-#endif
-#if RWY_FEATURES
-      else if (choice(R_RWY, 0, 2).hit(px, py))    { S.rwy = 0; drawRow(R_RWY); }
-      else if (choice(R_RWY, 1, 2).hit(px, py))    { S.rwy = 1; drawRow(R_RWY); }
+      else if (choice(R_TRAF, 0, 2).hit(px, py))   { S.mil = 0; drawRow(R_TRAF); }
+      else if (choice(R_TRAF, 1, 2).hit(px, py))   { S.mil = 1; drawRow(R_TRAF); }
+      else if (B_WXPAGE.hit(px, py))               { if (weatherPage()) break; drawAll(); lastTouch = millis(); }
 #endif
       else if (B_INFO.hit(px, py))                 { showInfo(); drawAll(); lastTouch = millis(); }
       else if (B_WIFI.hit(px, py))                 { saveChanges(); restartWithDemo(false, true); }

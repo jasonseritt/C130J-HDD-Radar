@@ -118,7 +118,7 @@
   <figure style="max-width:560px"><img src="images/santa.png" alt="Santa's sleigh and reindeer crossing the radar display"><figcaption>NORAD is tracking.</figcaption></figure>
     <h3>On-screen menu</h3>
     <p>Hold a finger on the radar for 2 seconds (a ring fills around it) to open the menu: ARC/ROSE, range, sweep style, heading, live or demo,
-      an <b>INFO</b> page (version, WiFi, data feeds) and a shortcut to WiFi setup. The 3.5" adds brightness and switches for weather radar, alerts and runways.
+      an <b>INFO</b> page (version, WiFi, data feeds) and a shortcut to WiFi setup. The 3.5" adds brightness, a military-only traffic filter, and a <b>WEATHER</b> page: radar on or off, which warning types to draw, watches, what the alert line shows, and the alert sounds.
       Changes apply straight away, with no phone needed. A quick tap still does what it always did.</p>
     <figure style="max-width:340px"><img src="images/photo_ws35_menu.jpg" alt="Photo of the on-screen display menu on the 3.5-inch unit: format, range, sweep, heading, brightness, mode, weather radar, alerts and runways"><figcaption>The menu on the 3.5".</figcaption></figure>
 </div></section>
@@ -127,15 +127,24 @@
   <h2><small>NEW</small>3.5" desktop version</h2>
   <p>The same display on a larger screen for a desk or shelf: the Waveshare ESP32-S3-Touch-LCD-3.5. Every screen is redrawn natively at
     320&times;480 in B612, the open font Airbus designed for cockpit displays, and the radar keeps the real CMDU's 3:4 shape.
-    On top of everything the ornament does, it adds <b>weather radar</b>, an <b>NWS alert line</b>, <b>runways</b>, adjustable brightness and the full on-screen menu,
+    On top of everything the ornament does, it adds <b>weather radar</b>, an <b>NWS alert line</b> with <b>alert sounds</b>, <b>runways</b>, a military-only traffic filter, adjustable brightness and the full on-screen menu,
     and it fits a CMDU-style case with mounting ears and real screws (see <a href="#case">Case</a>).</p>
   <figure style="max-width:420px"><img src="images/photo_ws35_stand.jpg" alt="The finished 3.5-inch unit in its black printed CMDU-style case and desk stand, showing the radar in ROSE format at 10 NM with nearby runways"><figcaption>The finished 3.5" in its printed case and desk stand, with the runways near home at 10 NM.</figcaption></figure>
   <figure><img src="images/ws35_screens.png" alt="The 3.5-inch version: power-up page, ARC and ROSE radar formats, and Santa crossing the radar"><figcaption>3.5" firmware <span class="mono">@VERSION_WS35@</span>.</figcaption></figure>
   <h3>Weather radar and NWS alerts</h3>
   <p>The 3.5" can draw precipitation under the range rings the way an aircraft weather radar paints it. Rain goes green, yellow, red as it gets heavier,
     with magenta for hail. Snow shows blue to white, mixed rain and snow violet, and freezing rain pink. The picture refreshes every 6 minutes and
-    follows your range and heading. Underneath the display, one line shows any National Weather Service alerts for your location. It flashes red
-    twice when a new kind of alert appears. Both can be turned off in the on-screen menu.</p>
+    follows your range and heading. Underneath the display, one line shows any National Weather Service alerts for your location, checked every minute.
+    It flashes red twice when a new kind of alert appears. With several alerts at once it rotates every 6 seconds, most serious first:
+    tornado warning, severe thunderstorm warning, flash flood warning, other warnings, then watches, advisories and statements.
+    A tornado warning stays on the line instead of rotating.</p>
+  <p><b>Warning areas.</b> Tornado, severe thunderstorm and flash flood warnings are outlined on the scope from the National Weather Service&rsquo;s storm polygons,
+    in radar-app colours: red for tornado, amber for severe thunderstorm, green for flash flood. Tornado and severe thunderstorm watches that cover you are
+    outlined in the same colour, dashed: solid means warning, dashed means watch. Thin 1&nbsp;px lines keep it from overpowering the traffic. Advisories and statements are never drawn.</p>
+  <p><b>Sounds.</b> With a speaker plugged into the board, a newly issued warning of a type you&rsquo;ve chosen plays a klaxon (three quick bursts) and a new
+    watch a double chime, in the style of the C-130J&rsquo;s cockpit alerts. Only alerts that cover your location sound, each once, when first issued; alerts
+    already active at power-up stay quiet. The chime also sounds the first time an aircraft squawking an emergency (7500, 7600 or 7700) appears on the scope.
+    The <b>WEATHER</b> page in the menu sets all of this, and its <b>TEST</b> button plays both sounds.</p>
   <figure><img src="images/ws35_wx.png" alt="Weather radar in ARC and ROSE formats with an alert line underneath (simulated weather)"><figcaption>Demo mode shows simulated weather, marked SIM.</figcaption></figure>
   <figure style="max-width:360px"><img src="images/photo_ws35_wx.jpg" alt="Photo of the 3.5-inch screen showing a line of rain with heavy cells to the northwest at 40 NM, with airliners nearby"><figcaption>The real thing: a line of storms passing at 40 NM.</figcaption></figure>
   <p class="note"><b>For fun only. Don't rely on this for weather warnings.</b> The radar picture can be several minutes old, incomplete or missing,
@@ -144,7 +153,7 @@
   <h3>Runways</h3>
   <p>The 3.5" draws the runways near you under the traffic, turning with your heading and scaling with range, so you can see aircraft lining up
     on final. It shows runways of 3,000 ft and longer, which keeps grass strips from cluttering the scope, and it works offline in demo mode too.
-    About 12,600 runways worldwide are built into the firmware. Turn them off in the on-screen menu.</p>
+    About 12,600 runways worldwide are built into the firmware. They are always on.</p>
   <figure><img src="images/ws35_runways.png" alt="Runways drawn on the radar in ARC and ROSE formats, and the on-screen menu with the RUNWAYS switch"><figcaption>Runways at 10 and 20 NM, and the menu.</figcaption></figure>
   <p class="small">Radar: Environment and Climate Change Canada's North American radar composite (Canadian and US NEXRAD radars), covering Canada and the US.
     Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence &ndash; Canada</a>.
@@ -166,6 +175,7 @@
     <tr><td>Waveshare ESP32-S3-Touch-LCD-3.5</td><td>The standard version (not the "-C" with case and camera). ESP32-S3 with 8 MB PSRAM, ST7796 320&times;480 IPS, capacitive touch.</td></tr>
     <tr><td>USB-C cable and charger</td><td>For power and flashing.</td></tr>
       <tr><td>3D-printed case</td><td>Shell, back and optional desk stand. See <a href="#case">Case</a>.</td></tr>
+      <tr><td>Small speaker (optional)</td><td>For alert sounds. Plugs into the board's speaker connector; some Waveshare kits include one.</td></tr>
       <tr><td>4 &times; M2.5 screws, 6&ndash;14 mm long</td><td>2 hex head (top ears) and 2 socket cap (bottom). They thread straight into the printed back; no nuts. The board itself needs no screws.</td></tr>
     </table>
   <p class="muted">Other CYD sizes and clones may work but haven't been tested; the ornament case is modeled on the 2.4" board.</p>

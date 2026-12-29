@@ -55,5 +55,16 @@ void wxSynthDemo();                   // demo-mode radar + alert
 int64_t wxParseIso(const char* s);    // "2026-12-24T01:00:00-05:00" -> UTC epoch, 0 if bad
 uint32_t wxHash(const char* s);
 int  wxAlertRank(const char* event);  // 0 warning, 1 watch, 2 advisory, 3 other
+int  wxAlertPriority(const char* event);   // alert line order, 0 = tornado warning first
+int  wxAreaKind(const char* event);   // one of WxPolyKind if it's a drawn type, else -1
+
+// Warning-area sets: built by the fetch task, swapped in whole for the draw side.
+struct WxPolySet;
+WxPolySet* wxPolyNew();
+void wxPolyAdd(WxPolySet* s, uint8_t kind, uint32_t id, const float* pts, int n);   // pts as in wx.h
+bool wxPolyHas(const WxPolySet* s, uint32_t id);
+void wxPolySwap(WxPolySet* s);            // takes ownership; frees the previous set
+void wxPolySimDemo();                     // demo mode: a warning box and a watch area
+void wxSimAlerts();                       // demo mode: alerts matching those areas
 
 #endif

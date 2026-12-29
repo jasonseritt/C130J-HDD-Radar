@@ -12,6 +12,29 @@
 #if RWY_FEATURES
 #include "rwy.h"
 #endif
+#if SND_FEATURES
+#include "snd.h"
+// Emergency squawk on screen: one ding per aircraft and squawk, re-armed after it has
+// been gone (or stopped squawking) for EMERG_REARM_MS.
+static const uint32_t EMERG_REARM_MS = 30UL * 60 * 1000;
+struct EmergSeen { char hex[8]; uint16_t squawk; uint32_t lastMs; };
+static EmergSeen s_emerg[8];
+static void emergencyOnScreen(const Track& t) {
+  uint32_t now = millis();
+  int freeSlot = -1, oldest = 0;
+  for (int i = 0; i < 8; i++) {
+    EmergSeen& e = s_emerg[i];
+    if (e.hex[0] && now - e.lastMs > EMERG_REARM_MS) e.hex[0] = 0;          // expired
+    if (e.hex[0] && !strcmp(e.hex, t.hex) && e.squawk == t.squawk) { e.lastMs = now; return; }
+    if (!e.hex[0] && freeSlot < 0) freeSlot = i;
+    if (e.lastMs < s_emerg[oldest].lastMs) oldest = i;
+  }
+  EmergSeen& e = s_emerg[freeSlot >= 0 ? freeSlot : oldest];
+  strlcpy(e.hex, t.hex, sizeof e.hex); e.squawk = t.squawk; e.lastMs = now;
+  Serial.printf("[snd] emergency squawk %04u on screen (%s)\n", t.squawk, t.flight[0] ? t.flight : t.hex);
+  sndPlay(SND_DING);
+}
+#endif
 
 static int  CX, CY, R;
 static bool ARC;
@@ -246,6 +269,52 @@ static bool clipSeg(float& x0, float& y0, float& x1, float& y1) {
   return true;
 }
 
+#if WX_FEATURES
+// NWS warning areas: storm polygons and county outlines, 1 px, coloured by type
+// (wxKindColour), only the types switched on in the weather menu. Above the weather,
+// under runways and traffic.
+static void drawWarnAreas() {
+  const WxPolyRef* p;
+  int n = wxPolysLock(&p);
+  float lim = g_set.rangeNm * 1.6f;
+  for (int i = 0; i < n; i++) {
+    if (!wxKindEnabled(p[i].kind)) continue;
+    uint16_t col = wxKindColour(p[i].kind);
+    const float w = 1.2f;                                            // hairline
+    const bool dashed = wxKindIsWatch(p[i].kind);                     // watches dashed, warnings solid
+    float phase = 0;
+    float px = 0, py = 0, pN = 0, pE = 0; bool have = false;
+    for (int k = 0; k < p[i].n; k++) {
+      float lat = p[i].pts[2 * k], lon = p[i].pts[2 * k + 1];
+      if (lat != lat) { have = false; continue; }                    // next ring
+      float dN, dE; offsetNm(lat, lon, dN, dE);
+      float x, y; projectNE(dN, dE, x, y);
+      if (have && !(fabsf(dN) > lim && fabsf(pN) > lim && (dN > 0) == (pN > 0)) &&
+                  !(fabsf(dE) > lim && fabsf(pE) > lim && (dE > 0) == (pE > 0))) {
+        float x0 = px, y0 = py, x1 = x, y1 = y;
+        if (clipSeg(x0, y0, x1, y1)) {
+          if (!dashed) spr.drawBar(x0, y0, x1, y1, w, col);
+          else {                                                     // 4 on, 3 off, continuing round corners
+            const float ON = 4, PER = 7;
+            float dx = x1 - x0, dy = y1 - y0, len = sqrtf(dx * dx + dy * dy), t = 0;
+            while (len > 0 && t < len) {
+              float inP = fmodf(phase + t, PER);
+              float run = inP < ON ? ON - inP : PER - inP;
+              float t2 = fminf(len, t + run);
+              if (inP < ON) spr.drawBar(x0 + dx * t / len, y0 + dy * t / len, x0 + dx * t2 / len, y0 + dy * t2 / len, w, col);
+              t = t2;
+            }
+            phase = fmodf(phase + len, PER);
+          }
+        }
+      }
+      px = x; py = y; pN = dN; pE = dE; have = true;
+    }
+  }
+  wxPolysUnlock();
+}
+#endif
+
 static void drawRunways() {
   if (!g_set.rwy) return;
   int n; const RwyNm* r = rwyNearby(g_set.lat, g_set.lon, n);
@@ -257,17 +326,95 @@ static void drawRunways() {
     projectNE(w.n0, w.e0, x0, y0);
     projectNE(w.n1, w.e1, x1, y1);
     if (!clipSeg(x0, y0, x1, y1)) continue;
-    spr.drawBar(x0, y0, x1, y1, 2.0f, C_RWY);      // ~2 panel px, a thin centreline
+    spr.drawBar(x0, y0, x1, y1, 1.2f, C_RWY);      // ~1 panel px centreline
   }
 }
 #endif
 
 struct Closest { int idx; float d; int relFt; };
+static int s_shown = 0;                                   // targets that passed the traffic filter
+
+// ---------- label declutter ----------
+// Symbols are drawn first; labels are placed afterwards, most important first (threat
+// level, then distance), each trying a few positions so nearby aircraft don't print
+// over each other. In a tight cluster, a label that fits nowhere is left off rather than
+// printed over another; the highest-priority aircraft's altitude tag always shows.
+struct LRect { int16_t x0, y0, x1, y1; };
+struct LabelJob { int16_t x, y; uint8_t th; float dist; bool hasTag, up; char tag[8]; const char* flight; uint16_t col, ccol; };
+static LRect    s_occ[MAX_TRACKS * 4 + 4];
+static int      s_nOcc;
+static LabelJob s_jobs[MAX_TRACKS];
+
+static bool lFree(const LRect& r) {
+  if (r.x0 < 3 || r.x1 > 237 || r.y0 < TOP_Y || r.y1 > BOT_Y) return false;
+  for (int i = 0; i < s_nOcc; i++) {
+    const LRect& o = s_occ[i];
+    if (r.x0 < o.x1 && r.x1 > o.x0 && r.y0 < o.y1 && r.y1 > o.y0) return false;
+  }
+  return true;
+}
+static void lTake(const LRect& r) { if (s_nOcc < (int)(sizeof s_occ / sizeof s_occ[0])) s_occ[s_nOcc++] = r; }
+
+static void placeLabels(int n) {
+  for (int i = 1; i < n; i++)                             // most important first
+    for (int j = i; j > 0; j--) {
+      LabelJob &a = s_jobs[j - 1], &b = s_jobs[j];
+      if (b.th > a.th || (b.th == a.th && b.dist < a.dist)) std::swap(a, b); else break;
+    }
+  const int H = 8;
+  for (int i = 0; i < n; i++) {
+    LabelJob& j = s_jobs[i];
+    int ty0 = j.up ? j.y - 8 - H : j.y + 9;               // tag row: above if higher, below if lower
+    if (j.hasTag) {
+      int w = spr.textWidth(j.tag, 1);
+      // Stays on its side (above = higher), sliding sideways, then one row further out.
+      static const int8_t dx[] = { 0, -14, 14, -26, 26 };
+      const int away = j.up ? -(H + 1) : (H + 1);
+      LRect r{}; bool ok = false;
+      for (int row = 0; row < 2 && !ok; row++)
+        for (int k = 0; k < 5 && !ok; k++) {
+          int ty = ty0 + row * away;
+          r = { (int16_t)(j.x + dx[k] - w / 2), (int16_t)ty, (int16_t)(j.x + dx[k] + w / 2), (int16_t)(ty + H) };
+          ok = lFree(r);
+        }
+      if (ok || i == 0) {                                  // the most important tag always shows
+        if (!ok) r = { (int16_t)(j.x - w / 2), (int16_t)ty0, (int16_t)(j.x + w / 2), (int16_t)(ty0 + H) };
+        lTake(r);
+        spr.setTextColor(j.col); spr.setTextDatum(TL_DATUM);
+        spr.drawString(j.tag, r.x0, r.y0, 1);
+      }
+    }
+    if (SHOW_CALLSIGN && j.flight && j.flight[0]) {
+      int w = spr.textWidth(j.flight, 1), oy = j.up ? 10 : -10;  // vertical tries go away from the tag
+      const int cy = j.y - H / 2;
+      const int16_t cand[8][2] = { { (int16_t)(j.x + 15), (int16_t)cy },            // right (normal)
+                                   { (int16_t)(j.x - 15 - w), (int16_t)cy },        // left
+                                   { (int16_t)(j.x + 9), (int16_t)(cy + oy) },      // diagonals, away from the tag
+                                   { (int16_t)(j.x - 9 - w), (int16_t)(cy + oy) },
+                                   { (int16_t)(j.x - w / 2), (int16_t)(cy + oy * 2) },  // straight above / below
+                                   { (int16_t)(j.x + 9), (int16_t)(cy - oy) },      // diagonals, tag side
+                                   { (int16_t)(j.x - 9 - w), (int16_t)(cy - oy) },
+                                   { (int16_t)(j.x + 15), (int16_t)(cy + oy * 2) } };
+      for (int k = 0; k < 8; k++) {
+        LRect r = { cand[k][0], cand[k][1], (int16_t)(cand[k][0] + w), (int16_t)(cand[k][1] + H) };
+        if (!lFree(r)) continue;
+        lTake(r);
+        spr.setTextColor(j.ccol); spr.setTextDatum(TL_DATUM);
+        spr.drawString(j.flight, r.x0, r.y0, 1);
+        break;
+      }
+    }
+  }
+}
 
 static void drawTraffic(const TrafficSnapshot& s, Closest& best, int& emerg) {
   best = { -1, 1e9f, 0 };
   emerg = -1;
   float age = (int32_t)(g_frameMs - s.fetchMs) / 1000.0f;
+  int nJobs = 0;
+  s_nOcc = 0;
+  s_shown = 0;
+  lTake({ (int16_t)(CX - 12), (int16_t)(CY - 12), (int16_t)(CX + 12), (int16_t)(CY + 14) });   // own aircraft
 
   for (int i = 0; i < s.n; i++) {
     const Track& t = s.t[i];
@@ -285,6 +432,10 @@ static void drawTraffic(const TrafficSnapshot& s, Closest& best, int& emerg) {
 
     Threat th = T_OTHER;
     bool isEmerg = (t.squawk == 7500 || t.squawk == 7600 || t.squawk == 7700);
+#if BOARD_WS35
+    if (g_set.milOnly && !t.mil && !isEmerg) continue;   // TRAFFIC: MIL (emergencies always show)
+#endif
+    s_shown++;
     if (isEmerg)                                                th = T_RA;
     else if (dist <= TA_RANGE_NM && relFt < TA_REL_ALT_FT)      th = T_TA;
     else if (dist <= PROX_RANGE_NM && relFt < PROX_REL_ALT_FT)  th = T_PROX;
@@ -306,10 +457,14 @@ static void drawTraffic(const TrafficSnapshot& s, Closest& best, int& emerg) {
 
     float fx, fy; projectNE(dN, dE, fx, fy);
     if (!inBox(fx, fy)) continue;
+#if SND_FEATURES
+    if (isEmerg && !g_demo) emergencyOnScreen(t);
+#endif
     int x = (int)fx, y = (int)fy;
     uint16_t col = threatColor(th);
 
     drawSymbol(x, y, th);
+    lTake({ (int16_t)(x - 8), (int16_t)(y - 8), (int16_t)(x + 9), (int16_t)(y + 9) });
     if (sweptRecently(fx, fy)) {                  // brief white "paint" as the sweep passes
       if (th == T_OTHER || th == T_PROX) {          // double-width white diamond
         wideLine(x, y - 7, x + 7, y, C_WHITE); wideLine(x + 7, y, x, y + 7, C_WHITE);
@@ -318,29 +473,26 @@ static void drawTraffic(const TrafficSnapshot& s, Closest& best, int& emerg) {
       else { spr.drawRect(x - 6, y - 6, 13, 13, C_WHITE); spr.drawRect(x - 7, y - 7, 15, 15, C_WHITE); }
     }
 
-    // relative altitude tag (hundreds of feet), above if higher, below if lower
-    if (t.hasAlt) {
-      int h = (int)lroundf(relFt / 100.0f);
-      char tag[12]; snprintf(tag, sizeof(tag), "%c%02d", h >= 0 ? '+' : '-', abs(h));
-      spr.setTextColor(col);
-      spr.setTextDatum(h >= 0 ? BC_DATUM : TC_DATUM);
-      spr.drawString(tag, x, h >= 0 ? y - 8 : y + 9, 1);
-    }
-
     // climb / descent arrow (>= 500 fpm)
     if (abs(t.vrate) >= 500) {
       int ax = x + 10;
       spr.drawLine(ax, y - 5, ax, y + 5, col);
       if (t.vrate > 0) spr.fillTriangle(ax - 3, y - 3, ax + 3, y - 3, ax, y - 7, col);
       else             spr.fillTriangle(ax - 3, y + 3, ax + 3, y + 3, ax, y + 7, col);
+      lTake({ (int16_t)(ax - 3), (int16_t)(y - 8), (int16_t)(ax + 4), (int16_t)(y + 8) });
     }
 
-    if (SHOW_CALLSIGN && t.flight[0]) {
-      spr.setTextColor(th == T_OTHER ? C_DIMCYAN : col);
-      spr.setTextDatum(ML_DATUM);
-      spr.drawString(t.flight, x + 15, y, 1);
-    }
+    // labels are placed after every symbol is down (placeLabels)
+    LabelJob& j = s_jobs[nJobs++];
+    j.x = x; j.y = y; j.th = (uint8_t)th; j.dist = dist; j.col = col;
+    j.ccol = th == T_OTHER ? C_DIMCYAN : col;
+    j.flight = t.flight;
+    j.hasTag = t.hasAlt;
+    int h = (int)lroundf(relFt / 100.0f);
+    j.up = h >= 0;
+    snprintf(j.tag, sizeof j.tag, "%c%02d", h >= 0 ? '+' : '-', min(abs(h), 999));
   }
+  placeLabels(nJobs);
 }
 
 // ---------- header / footer ----------
@@ -360,7 +512,11 @@ static void drawHeader(const TrafficSnapshot& s) {
     snprintf(b, sizeof(b), "%02d%02dZ", tm.tm_hour, tm.tm_min);
   } else strcpy(b, "----Z");
   spr.drawString(b, 236, 3, 2);
-  snprintf(b, sizeof(b), "TFC %02u", s.n);
+#if BOARD_WS35
+  if (g_set.milOnly) { spr.setTextColor(C_AMBER); snprintf(b, sizeof(b), "MIL %02d", s_shown); }
+  else
+#endif
+  snprintf(b, sizeof(b), "TFC %02d", s_shown);
   spr.drawString(b, 236, 21, 2);
 
   spr.setTextDatum(TC_DATUM);
@@ -417,6 +573,9 @@ void hddDraw(const TrafficSnapshot& s) {
   spr.fillSprite(C_BLACK);
 #if WX_FEATURES
   wxDrawRadar(CX, CY, R, ARC, TOP_Y, BOT_Y);       // under rings and traffic
+#endif
+#if WX_FEATURES && RWY_FEATURES
+  drawWarnAreas();                                 // NWS warning / watch outlines
 #endif
 #if RWY_FEATURES
   drawRunways();                                   // above weather, under traffic

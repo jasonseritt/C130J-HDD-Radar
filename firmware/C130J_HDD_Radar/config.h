@@ -96,7 +96,7 @@
 // Each board family has its own version and update file, so releasing one never
 // offers anything to the other. Bump a version (and its release notes) to release.
 #define FW_VERSION_CYD       "1.1.5"   // 2.4" ornament   -> update.json,      firmware/release_notes.txt
-#define FW_VERSION_WS35      "1.2.5"   // 3.5" desktop    -> update-ws35.json, firmware/release_notes_ws35.txt
+#define FW_VERSION_WS35      "1.2.6"   // 3.5" desktop    -> update-ws35.json, firmware/release_notes_ws35.txt
 #define UPDATE_BASE          "https://jasonseritt.github.io/C130J-HDD-Radar/"
 #if BOARD_WS35
   #define FW_VERSION         FW_VERSION_WS35
@@ -136,8 +136,15 @@
 #define WX_INTERVAL_MS       360000    // the composite updates every 6 min
 #define WX_STALE_MS          1800000   // stop drawing radar older than 30 min
 #define ALERT_URL            "https://api.weather.gov/alerts/active?point=%.4f,%.4f"
-#define ALERT_INTERVAL_MS    180000    // every 3 min
+#define ALERT_INTERVAL_MS    60000     // every minute
+#define POLY_INTERVAL_MS     120000    // warning areas (polygons, county outlines) every 2 min
 #define NWS_USER_AGENT       "(C130J-HDD-Radar, github.com/jasonseritt/C130J-HDD-Radar)"
+
+// ---------- Alert sounds (3.5" desktop only) ----------
+// A new NWS warning plays a klaxon (three quick bursts); a new watch, advisory or
+// statement plays a double chime. Once per alert, only when it's first issued. SOUND in the menu.
+#define SND_FEATURES         BOARD_WS35
+#define SND_VOLUME           70        // codec output level, 0-100
 
 // ---------- Runways (3.5" desktop only) ----------
 // Runway centrelines from OurAirports (public domain), built into the firmware by

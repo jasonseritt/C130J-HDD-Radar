@@ -134,7 +134,7 @@ static bool fetchOnce() {
   // Only keep the fields we use - keeps RAM use small even for busy airspace.
   JsonDocument filter;
   const char* keys[] = {"hex", "flight", "t", "lat", "lon", "alt_baro",
-                        "gs", "track", "baro_rate", "squawk", "seen_pos"};
+                        "gs", "track", "baro_rate", "squawk", "seen_pos", "dbFlags"};
   for (const char* k : keys) {
     filter["ac"][0][k]       = true;    // adsb.lol / airplanes.live
     filter["aircraft"][0][k] = true;    // local readsb / tar1090 aircraft.json
@@ -189,6 +189,10 @@ static bool fetchOnce() {
     t.vrate  = (int16_t)constrain((int)(a["baro_rate"] | 0), -32000, 32000);
     t.squawk = (uint16_t)atoi(a["squawk"] | "0");
     t.seen   = a["seen_pos"] | 0.0f;
+    {                                     // military: database flag, or the US military address block
+      uint32_t icao = strtoul(t.hex, nullptr, 16);
+      t.mil = ((int)(a["dbFlags"] | 0) & 1) || (icao >= 0xAE0000 && icao <= 0xAFFFFF);
+    }
 
     // carry history forward
     for (uint8_t i = 0; i < prevN; i++) {

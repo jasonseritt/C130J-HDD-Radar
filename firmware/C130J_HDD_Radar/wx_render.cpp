@@ -203,6 +203,20 @@ int wxAlertRank(const char* ev) {
   return 3;
 }
 
+// Alert line order: tornado warning, severe thunderstorm warning, flash flood warning,
+// other warnings, tornado watch, severe thunderstorm watch, other watches, advisories, rest.
+int wxAlertPriority(const char* ev) {
+  switch (wxAreaKind(ev)) {
+    case WXP_TOR_W: return 0;
+    case WXP_SVR_W: return 1;
+    case WXP_FFW_W: return 2;
+    case WXP_TOR_A: return 4;
+    case WXP_SVR_A: return 5;
+  }
+  static const int8_t byRank[] = { 3, 6, 7, 8 };
+  return byRank[wxAlertRank(ev)];
+}
+
 // ---------- alert line text ----------
 static void replaceWord(char* s, size_t cap, const char* from, const char* to) {
   char* p = strstr(s, from);
@@ -256,6 +270,8 @@ static void fitAlert(const WxAlert& a, bool sim, int maxW, char* out, size_t n) 
 }
 
 static uint16_t alertColour(const char* ev) {
+  int k = wxAreaKind(ev);
+  if (k >= 0) return wxKindColour(k);
   switch (wxAlertRank(ev)) {
     case 0: return C_RED;
     case 1: return C_AMBER;
@@ -310,9 +326,14 @@ void wxDrawStrips() {
 
   wxLock();
   if (g_wx.alNew) { g_wx.alNew = false; s_flashMs = now ? now : 1; }
-  int n = g_wx.nAl;
-  int idx = n ? (int)((now / 6000) % n) : -1;                 // rotate every 6 s
-  WxAlert a; if (idx >= 0) a = g_wx.al[idx];
+  int pick[WX_MAX_ALERTS], n = 0;                            // ALERT LINE: ALL, or only the chosen types
+  for (int i = 0; i < g_wx.nAl; i++) {
+    int k = wxAreaKind(g_wx.al[i].event);
+    if (g_set.alertAll || (k >= 0 && wxKindEnabled(k))) pick[n++] = i;
+  }
+  int idx = n ? (int)((now / 6000) % n) : -1;                 // rotate every 6 s, most serious first...
+  if (n && wxAreaKind(g_wx.al[pick[0]].event) == WXP_TOR_W) idx = 0;   // ...but a tornado warning stays put
+  WxAlert a; if (idx >= 0) a = g_wx.al[pick[idx]];
   uint32_t ver = g_wx.alVer;
   bool sim = g_wx.sim;
   wxUnlock();
@@ -327,6 +348,7 @@ void wxDrawStrips() {
   }
 
   int countW = n > 1 ? 30 : 0;
+  ver ^= (uint32_t)n << 24;                                  // reformat if the filter changes the list
   if (ver != s_fmtVer || idx != s_fmtIdx) {
     fitAlert(a, sim, PANEL_W - 12 - countW, s_text, sizeof s_text);
     s_tc = alertColour(a.event);
@@ -352,6 +374,117 @@ void wxDrawStrips() {
     spr.setTextColor(flashOn ? C_WHITE : C_GRAY);
     spr.drawStringNative(cnt, PANEL_W - 4, cy, 1);
   }
+}
+
+// ---------- warning areas: storage shared with the fetch task ----------
+// Only convective / flash-flood alerts are drawn: no advisories or statements.
+int wxAreaKind(const char* ev) {
+  if (!strcmp(ev, "Tornado Warning"))             return WXP_TOR_W;
+  if (!strcmp(ev, "Severe Thunderstorm Warning")) return WXP_SVR_W;
+  if (!strcmp(ev, "Flash Flood Warning"))         return WXP_FFW_W;
+  if (!strcmp(ev, "Tornado Watch"))               return WXP_TOR_A;
+  if (!strcmp(ev, "Severe Thunderstorm Watch"))   return WXP_SVR_A;
+  return -1;
+}
+bool wxKindIsWatch(uint8_t k) { return k == WXP_TOR_A || k == WXP_SVR_A; }
+bool wxKindEnabled(uint8_t k) {
+  bool type = (k == WXP_TOR_W || k == WXP_TOR_A) ? g_set.wxTor : (k == WXP_SVR_W || k == WXP_SVR_A) ? g_set.wxSvr : g_set.wxFfw;
+  return type && (!wxKindIsWatch(k) || g_set.wxWatch);
+}
+// Radar-app style: tornado red, severe thunderstorm amber, flash flood green. Watches use
+// the same colour as their warning, drawn dashed.
+uint16_t wxKindColour(uint8_t k) {
+  switch (k) {
+    case WXP_TOR_W: return 0xF800;     // red
+    case WXP_SVR_W: return 0xFD20;     // amber
+    case WXP_FFW_W: return 0x07E0;     // green
+    case WXP_TOR_A: return 0xF800;
+    case WXP_SVR_A: return 0xFD20;
+  }
+  return 0x8410;
+}
+
+static const int WXP_MAX = 64, WXP_MAXPTS = 16000;   // floats are lat,lon pairs
+struct WxPolySet {
+  WxPolyRef ref[WXP_MAX];
+  uint32_t  id[WXP_MAX];
+  int       n = 0, used = 0;
+  float*    pts = nullptr;
+};
+static WxPolySet* s_polys = nullptr;
+
+WxPolySet* wxPolyNew() {
+  WxPolySet* s = (WxPolySet*)wxAlloc(sizeof(WxPolySet));
+  if (!s) return nullptr;
+  s->n = 0; s->used = 0;
+  s->pts = (float*)wxAlloc(sizeof(float) * 2 * WXP_MAXPTS);
+  if (!s->pts) { free(s); return nullptr; }
+  return s;
+}
+
+bool wxPolyHas(const WxPolySet* s, uint32_t id) {
+  for (int i = 0; s && i < s->n; i++) if (s->id[i] == id) return true;
+  return false;
+}
+
+void wxPolyAdd(WxPolySet* s, uint8_t kind, uint32_t id, const float* pts, int n) {
+  if (!s || n < 3 || s->n >= WXP_MAX || s->used + n > WXP_MAXPTS) return;
+  memcpy(s->pts + 2 * s->used, pts, sizeof(float) * 2 * n);
+  s->ref[s->n] = { kind, s->pts + 2 * s->used, n };
+  s->id[s->n] = id;
+  s->used += n; s->n++;
+}
+
+static void polyFree(WxPolySet* s) { if (s) { free(s->pts); free(s); } }
+
+void wxPolySwap(WxPolySet* s) {
+  wxLock();
+  WxPolySet* old = s_polys;
+  s_polys = s;
+  wxUnlock();
+  polyFree(old);
+}
+
+int wxPolysLock(const WxPolyRef** out) {
+  wxLock();
+  if (!s_polys) { *out = nullptr; return 0; }
+  *out = s_polys->ref;
+  return s_polys->n;
+}
+void wxPolysUnlock() { wxUnlock(); }
+
+// Demo alert line: matches the demo areas (severe t-storm warning box to the northwest,
+// tornado watch around home) plus a winter advisory for the snow band.
+void wxSimAlerts() {
+  static const char* ev[] = { "Severe Thunderstorm Warning", "Tornado Watch", "Winter Weather Advisory" };
+  static const int hrs[] = { 1, 5, 9 };
+  time_t t = time(nullptr);
+  int n = 0;
+  for (int i = 0; i < 3; i++) {
+    WxAlert& a = g_wx.al[n++];
+    strlcpy(a.event, ev[i], sizeof a.event);
+    a.ends = t > 1700000000 ? (int64_t)t + hrs[i] * 3600 : 0;
+    a.evHash = wxHash(a.event);
+  }
+  g_wx.nAl = n; g_wx.alVer++; g_wx.alNew = true;
+}
+
+// Demo: a storm-based warning box to the northwest and a county-style watch area
+// around home, scaled to the range so both are in view.
+void wxPolySimDemo() {
+  WxPolySet* s = wxPolyNew();
+  if (!s) return;
+  float lat = g_set.lat, lon = g_set.lon, k = g_set.rangeNm / 60.0f, c = cosf(lat * DEG_TO_RAD);
+  auto P = [&](float n, float e, float* o) { o[0] = lat + n * k; o[1] = lon + e * k / c; };
+  float w[5 * 2]; const float wn[5][2] = { { 0.55f, -0.70f }, { 0.78f, -0.38f }, { 0.48f, -0.12f }, { 0.25f, -0.46f }, { 0.55f, -0.70f } };
+  for (int i = 0; i < 5; i++) P(wn[i][0], wn[i][1], w + 2 * i);
+  wxPolyAdd(s, WXP_SVR_W, 1, w, 5);
+  const float zn[9][2] = { { 0.30f, -0.32f }, { 0.34f, 0.05f }, { 0.28f, 0.36f }, { -0.06f, 0.42f }, { -0.36f, 0.30f },
+                           { -0.40f, -0.04f }, { -0.30f, -0.38f }, { 0.02f, -0.44f }, { 0.30f, -0.32f } };
+  float z[9 * 2];
+  for (int i = 0; i < 9; i++) P(zn[i][0], zn[i][1], z + 2 * i);
+  wxPolyAdd(s, WXP_TOR_A, 2, z, 9);
+  wxPolySwap(s);
 }
 
 // ---------- demo data ----------
