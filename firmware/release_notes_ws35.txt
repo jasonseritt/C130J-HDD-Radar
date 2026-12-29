@@ -1,1 +1,1 @@
-New: warning outlines on the radar, alert sounds, a WEATHER menu page and a MIL-only traffic filter. Labels no longer overlap. Hairline runways.
+Fixes a restart loop in 1.2.6. Warning outlines, alert sounds, a WEATHER menu page and a MIL-only traffic filter.

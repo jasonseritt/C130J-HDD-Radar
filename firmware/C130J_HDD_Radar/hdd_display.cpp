@@ -300,7 +300,7 @@ static void drawWarnAreas() {
             while (len > 0 && t < len) {
               float inP = fmodf(phase + t, PER);
               float run = inP < ON ? ON - inP : PER - inP;
-              float t2 = fminf(len, t + run);
+              float t2 = fminf(len, t + fmaxf(run, 0.25f));          // always makes progress
               if (inP < ON) spr.drawBar(x0 + dx * t / len, y0 + dy * t / len, x0 + dx * t2 / len, y0 + dy * t2 / len, w, col);
               t = t2;
             }

@@ -157,7 +157,7 @@ static bool fetchAlerts() {
 
   WxAlert list[WX_MAX_ALERTS]; int n = 0;
   int newSound = -1;                       // -1 none, SND_DING, SND_KLAXON
-  ZoneRef zones[WXZ_MAXREF]; int nz = 0;
+  static ZoneRef zones[WXZ_MAXREF]; int nz = 0;   // static: off the task stack (wx task only)
   for (JsonObject f : doc["features"].as<JsonArray>()) {
     JsonObject p = f["properties"];
     const char* ev = p["event"] | "";
@@ -368,7 +368,7 @@ static bool fetchPolys() {
   }
 
   // 2. county / zone outlines of the watches and warnings covering home
-  ZoneRef zones[WXZ_MAXREF]; int nz;
+  static ZoneRef zones[WXZ_MAXREF]; int nz;       // static: off the task stack (wx task only)
   wxLock(); nz = s_nZones; memcpy(zones, s_zones, sizeof(ZoneRef) * nz); wxUnlock();
   for (int i = 0; i < nz; i++) {
     if (wxPolyHas(set, zones[i].id)) continue;
@@ -429,7 +429,7 @@ void wxStart() {
     return;
   }
   // tinfl's state (~11 KB) sits on this task's stack during PNG decode
-  xTaskCreatePinnedToCore(wxTask, "wx", 24576, nullptr, 1, &s_task, 0);
+  xTaskCreatePinnedToCore(wxTask, "wx", 32768, nullptr, 1, &s_task, 0);   // HTTPS + JSON need room
 }
 
 void wxRequestRefresh() {
