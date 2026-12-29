@@ -159,15 +159,33 @@ static const float KLAX_PARTS[][2] = {   // Hz, relative level
 static const float KLAX_BURSTS[][2] = { { 0.000f, 0.150f }, { 0.214f, 0.146f }, { 0.424f, 0.142f } };   // start, length (s)
 
 // Sum of partials into a float buffer, then normalized into int16.
+// Each partial is a rotating phasor (a few multiplies per sample instead of sinf), and the
+// task sleeps a tick every 1000 samples: the core 0 task watchdog resets the board if its
+// idle task is starved for 5 s, which a sinf() loop here did in 1.2.6.
 static int16_t* additive(const float (*parts)[2], int np, size_t n, float (*env)(float)) {
   float* f = (float*)ps_malloc(n * sizeof(float));
   int16_t* b = alloc(n);
-  if (!f || !b) { free(f); free(b); return nullptr; }
+  float re[40], im[40], cr[40], ci[40];
+  if (!f || !b || np > 40) { free(f); free(b); return nullptr; }
+  for (int k = 0; k < np; k++) {
+    float w = 2 * PI * parts[k][0] / RATE, ph = k * 1.7f;
+    cr[k] = cosf(w); ci[k] = sinf(w);
+    re[k] = cosf(ph); im[k] = sinf(ph);                       // im = sin(phase) is the output
+  }
   float peak = 1e-6f;
   for (size_t i = 0; i < n; i++) {
-    float t = (float)i / RATE, v = 0;
-    for (int k = 0; k < np; k++) v += parts[k][1] * sinf(2 * PI * parts[k][0] * t + k * 1.7f);
-    v *= env(t);
+    float v = 0;
+    for (int k = 0; k < np; k++) {
+      v += parts[k][1] * im[k];
+      float r = re[k] * cr[k] - im[k] * ci[k];
+      im[k] = re[k] * ci[k] + im[k] * cr[k];
+      re[k] = r;
+    }
+    if ((i & 1023) == 1023) {                                 // keep the phasors on the unit circle
+      for (int k = 0; k < np; k++) { float g = 1.0f / sqrtf(re[k] * re[k] + im[k] * im[k]); re[k] *= g; im[k] *= g; }
+      vTaskDelay(1);                                          // let the idle task (watchdog) run
+    }
+    v *= env((float)i / RATE);
     f[i] = v;
     if (fabsf(v) > peak) peak = fabsf(v);
   }
@@ -208,8 +226,10 @@ static void makeKlaxon() {
 }
 #endif
 
+static int16_t s_frame[512];                                 // 256 stereo samples (off the stack)
+
 static void task(void*) {
-  int16_t frame[512];                                        // 256 stereo samples
+  int16_t* frame = s_frame;
 #ifndef SND_RECORDED
   uint32_t t0 = millis();
   makeDing();
@@ -238,7 +258,7 @@ void sndBegin() {
   s_pcm[SND_KLAXON] = (int16_t*)SND_KLAXON_PCM; s_len[SND_KLAXON] = SND_KLAXON_LEN;
 #endif
   s_q = xQueueCreate(4, sizeof(int));
-  xTaskCreatePinnedToCore(task, "snd", 4096, nullptr, 2, nullptr, 0);
+  xTaskCreatePinnedToCore(task, "snd", 8192, nullptr, 1, nullptr, 0);
   s_ok = true;
   Serial.println("[snd] ready");
 }
