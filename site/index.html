@@ -120,7 +120,7 @@
     <p>Hold a finger on the radar for 2 seconds (a ring fills around it) to open the menu: ARC/ROSE, range, sweep style, heading, live or demo,
       an <b>INFO</b> page (version, WiFi, data feeds) and a shortcut to WiFi setup. The 3.5" adds brightness, a military-only traffic filter, and a <b>WEATHER</b> page: radar on or off, which warning types to draw, watches, what the alert line shows, and the alert sounds.
       Changes apply straight away, with no phone needed. A quick tap still does what it always did.</p>
-    <figure style="max-width:340px"><img src="images/photo_ws35_menu.jpg" alt="Photo of the on-screen display menu on the 3.5-inch unit: format, range, sweep, heading, brightness, mode, weather radar, alerts and runways"><figcaption>The menu on the 3.5".</figcaption></figure>
+    <figure style="max-width:560px"><img src="images/ws35_menus.png" alt="The 3.5-inch display menu (format, range, sweep, heading, brightness, mode, traffic filter, weather options) and its WEATHER page (radar, tornado, severe thunderstorm, flash flood, watches, alert line, klaxon and chime)"><figcaption>The 3.5" menu and its WEATHER page. The boxes around the warning types show how each is outlined on the radar.</figcaption></figure>
 </div></section>
 
 <section id="desktop"><div class="wrap">
@@ -145,7 +145,7 @@
     watch a double chime, in the style of the C-130J&rsquo;s cockpit alerts. Only alerts that cover your location sound, each once, when first issued; alerts
     already active at power-up stay quiet. The chime also sounds the first time an aircraft squawking an emergency (7500, 7600 or 7700) appears on the scope.
     The <b>WEATHER</b> page in the menu sets all of this, and its <b>TEST</b> button plays both sounds.</p>
-  <figure><img src="images/ws35_wx.png" alt="Weather radar in ARC and ROSE formats with an alert line underneath (simulated weather)"><figcaption>Demo mode shows simulated weather, marked SIM.</figcaption></figure>
+  <figure><img src="images/ws35_wx.png" alt="Weather radar in ARC and ROSE formats with a severe thunderstorm warning outline, a dashed tornado watch outline and the alert line underneath (simulated weather)"><figcaption>Demo mode: simulated weather marked SIM, a severe thunderstorm warning (solid amber), a tornado watch (dashed red), and the alert line rotating, flashing red when a new alert arrives.</figcaption></figure>
   <figure style="max-width:360px"><img src="images/photo_ws35_wx.jpg" alt="Photo of the 3.5-inch screen showing a line of rain with heavy cells to the northwest at 40 NM, with airliners nearby"><figcaption>The real thing: a line of storms passing at 40 NM.</figcaption></figure>
   <p class="note"><b>For fun only. Don't rely on this for weather warnings.</b> The radar picture can be several minutes old, incomplete or missing,
     and the alert line can lag behind, abbreviate, or miss alerts entirely. For warnings and anything to do with safety or flying, use your local
@@ -154,7 +154,7 @@
   <p>The 3.5" draws the runways near you under the traffic, turning with your heading and scaling with range, so you can see aircraft lining up
     on final. It shows runways of 3,000 ft and longer, which keeps grass strips from cluttering the scope, and it works offline in demo mode too.
     About 12,600 runways worldwide are built into the firmware. They are always on.</p>
-  <figure><img src="images/ws35_runways.png" alt="Runways drawn on the radar in ARC and ROSE formats, and the on-screen menu with the RUNWAYS switch"><figcaption>Runways at 10 and 20 NM, and the menu.</figcaption></figure>
+  <figure><img src="images/ws35_runways.png" alt="Runways drawn as thin lines on the radar in ARC and ROSE formats"><figcaption>Runways at 10 and 20 NM.</figcaption></figure>
   <p class="small">Radar: Environment and Climate Change Canada's North American radar composite (Canadian and US NEXRAD radars), covering Canada and the US.
     Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence &ndash; Canada</a>.
     Alerts: US National Weather Service (US locations only).
@@ -259,7 +259,7 @@
       <div>
         <ul>
           <li><b>Shell</b>: print face down. The front is flat with engraved details, so it prints clean; it needs supports only under the set-back ear and band faces. <b>Back</b>: outside face down.</li>
-          <li>Optional: the small <b>FITTEST</b> pairs (top and bottom slices of the real parts) are a quick check of the glass, screws and USB on your printer.</li>
+          <li>Optional: the small <b>FITTEST</b> pairs in the repo's <span class="mono">case/ws35/stl</span> folder (top and bottom slices of the real parts) are a quick check of the glass, screws and USB on your printer.</li>
           <li>Drop the board face down into the shell from the back, lay the back on (the board's standoffs locate in it) and drive the four M2.5 screws from the front.
             They self-thread into the back right behind a 2 mm front plate, so any length from 6 to 14 mm works. No nuts, no board screws.</li>
           <li>The USB-C port and two button pin holes are on the bottom edge.</li>
@@ -295,13 +295,16 @@
   <h2><small>FILES</small>Downloads</h2>
   <table>
     <tr><th>File</th><th>What it is</th></tr>
-    <tr><td><a href="downloads/CMDU35_case_STL.zip">3.5" case STL files (zip)</a></td><td>Shell, back, desk stand and the four fit-test pieces</td></tr>
-      <tr><td><a href="downloads/CMDU35_case_STEP.zip">3.5" case STEP files (zip)</a></td><td>For editing in Fusion, Onshape, FreeCAD, etc.</td></tr>
-      <tr><td><a href="downloads/C130J_HDD_Radar_STL.zip">2.4" case STL files (zip)</a></td><td>Front, back and the two test pieces, ready to slice</td></tr>
-    <tr><td><a href="downloads/PRINT_1_front_facedown.stl">PRINT_1_front_facedown.stl</a></td><td>Front bezel</td></tr>
+    <tr><th colspan="2">3.5" desktop case</th></tr>
+    <tr><td><a href="downloads/CMDU35_shell.stl">CMDU35_shell.stl</a></td><td>Front shell. Print face down</td></tr>
+    <tr><td><a href="downloads/CMDU35_lid.stl">CMDU35_lid.stl</a></td><td>Back. Print outside face down</td></tr>
+    <tr><td><a href="downloads/CMDU35_stand.stl">CMDU35_stand.stl</a></td><td>15&deg; desk stand</td></tr>
+    <tr><td><a href="downloads/CMDU35_case_STEP.zip">3.5" case STEP files (zip)</a></td><td>For editing in Fusion, Onshape, FreeCAD, etc.</td></tr>
+    <tr><th colspan="2">2.4" ornament case</th></tr>
+    <tr><td><a href="downloads/PRINT_1_front_facedown.stl">PRINT_1_front_facedown.stl</a></td><td>Front bezel. Print face down</td></tr>
     <tr><td><a href="downloads/PRINT_2_back_platedown.stl">PRINT_2_back_platedown.stl</a></td><td>Back plate with hanging ring</td></tr>
-    <tr><td><a href="downloads/TEST_snap_frame.stl">TEST_snap_frame.stl</a> · <a href="downloads/TEST_window_plate.stl">TEST_window_plate.stl</a></td><td>Quick fit tests</td></tr>
     <tr><td><a href="downloads/C130J_HDD_Radar_STEP.zip">2.4" case STEP files (zip)</a></td><td>For editing in Fusion, Onshape, FreeCAD, etc.</td></tr>
+    <tr><th colspan="2">Firmware and source</th></tr>
     <tr><td><a href="firmware/C130J_HDD_Radar_full.bin">C130J_HDD_Radar_full.bin</a><span class="tag mono">@VERSION@</span></td><td>2.4" ornament: complete flash image (write at offset 0x0 with esptool)</td></tr>
     <tr><td><a href="firmware/C130J_HDD_Radar.bin">C130J_HDD_Radar.bin</a><span class="tag mono">@VERSION@</span></td><td>2.4" ornament: app only, for the setup page's <b>Update</b> button</td></tr>
     <tr><td><a href="firmware/C130J_HDD_Radar_WS35_full.bin">C130J_HDD_Radar_WS35_full.bin</a><span class="tag mono">@VERSION_WS35@</span></td><td>3.5" desktop: complete flash image (offset 0x0)</td></tr>

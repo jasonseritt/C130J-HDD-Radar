@@ -132,10 +132,10 @@ jobs:
           EOF
 
           # Downloads
-          cp case/stl/*.stl case/step/*.step _site/downloads/
-          (cd case/stl && zip -q ../../_site/downloads/C130J_HDD_Radar_STL.zip *.stl)
+          # print files: the two ornament parts and the three desktop parts (fit tests stay in the repo)
+          cp case/stl/PRINT_1_front_facedown.stl case/stl/PRINT_2_back_platedown.stl _site/downloads/
+          cp case/ws35/stl/CMDU35_shell.stl case/ws35/stl/CMDU35_lid.stl case/ws35/stl/CMDU35_stand.stl _site/downloads/
           (cd case/step && zip -q ../../_site/downloads/C130J_HDD_Radar_STEP.zip *.step)
-          (cd case/ws35/stl && zip -q ../../../_site/downloads/CMDU35_case_STL.zip *.stl)
           (cd case/ws35/step && zip -q ../../../_site/downloads/CMDU35_case_STEP.zip *.step)
           sed -i "s/@VERSION_WS35@/$W/g; s/@VERSION@/$V/g" _site/index.html
           # New addresses every build, so browsers never flash a cached older firmware
