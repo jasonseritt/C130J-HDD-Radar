@@ -174,7 +174,7 @@
 #define FEED_RETRY_PRIMARY_MS (30UL * 60 * 1000)   // on a backup, go back and try the main feed this often
 #define STALE_MS             45000   // show NO DATA after this long without a good fetch
 #define MAX_TRACKS           60
-#define CAL_TIMEOUT_S        60        // resistive touch calibration gives up (keeps defaults) after this
+#define CAL_TIMEOUT_S        60        // whole touch calibration gives up (keeps defaults) after this
 #define HIST_LEN             6       // ghost-trail points per aircraft
 #define SHOW_GROUND          0       // 1 = plot aircraft reporting "ground"
 #define SHOW_CALLSIGN        1       // callsign next to each target
