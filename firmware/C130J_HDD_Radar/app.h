@@ -29,6 +29,7 @@ struct Settings {
 #endif
 };
 extern Settings g_set;
+extern const char* g_resetWhy;            // last restart reason, for the INFO page
 
 struct Track {
   char     hex[8];

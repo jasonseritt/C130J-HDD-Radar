@@ -1,5 +1,5 @@
 #pragma once
-// Runway overlay data (3.5" desktop build, RWY_FEATURES).
+// Runway overlay data (both boards, RWY_FEATURES).
 // The built-in table (runways_data.h) is searched once per home location; the
 // nearest runways are kept as offsets in nautical miles for the radar to draw.
 #include "app.h"

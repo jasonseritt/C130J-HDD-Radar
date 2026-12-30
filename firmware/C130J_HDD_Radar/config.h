@@ -95,8 +95,8 @@
 // ---------- Software updates ----------
 // Each board family has its own version and update file, so releasing one never
 // offers anything to the other. Bump a version (and its release notes) to release.
-#define FW_VERSION_CYD       "1.1.5"   // 2.4" ornament   -> update.json,      firmware/release_notes.txt
-#define FW_VERSION_WS35      "1.2.7"   // 3.5" desktop    -> update-ws35.json, firmware/release_notes_ws35.txt
+#define FW_VERSION_CYD       "1.1.6"   // 2.4" ornament   -> update.json,      firmware/release_notes.txt
+#define FW_VERSION_WS35      "1.2.8"   // 3.5" desktop    -> update-ws35.json, firmware/release_notes_ws35.txt
 #define UPDATE_BASE          "https://jasonseritt.github.io/C130J-HDD-Radar/"
 #if BOARD_WS35
   #define FW_VERSION         FW_VERSION_WS35
@@ -146,13 +146,17 @@
 #define SND_FEATURES         BOARD_WS35
 #define SND_VOLUME           70        // codec output level, 0-100
 
-// ---------- Runways (3.5" desktop only) ----------
+// ---------- Runways ----------
 // Runway centrelines from OurAirports (public domain), built into the firmware by
 // tools/make_runways.py: open runways of 3,000 ft or longer with surveyed ends.
-// Drawn above the weather and under the traffic. On/off in the menu.
-#define RWY_FEATURES         BOARD_WS35
+// Drawn above the weather and under the traffic. Always on.
+#define RWY_FEATURES         1         // both boards (ornament since 1.1.6)
 #define RWY_RADIUS_NM        85        // keep runways this close to home (largest range + margin)
+#if BOARD_WS35
 #define RWY_MAX_NEAR         300       // nearest ones kept if an area has more
+#else
+#define RWY_MAX_NEAR         120       // ornament: no PSRAM, keep the list small (2 KB)
+#endif
 #define C_RWY                0xC618    // light grey, apart from the cyan traffic
 
 // ---------- CMDU power-up page ----------
@@ -170,6 +174,7 @@
 #define FEED_RETRY_PRIMARY_MS (30UL * 60 * 1000)   // on a backup, go back and try the main feed this often
 #define STALE_MS             45000   // show NO DATA after this long without a good fetch
 #define MAX_TRACKS           60
+#define CAL_TIMEOUT_S        60        // resistive touch calibration gives up (keeps defaults) after this
 #define HIST_LEN             6       // ghost-trail points per aircraft
 #define SHOW_GROUND          0       // 1 = plot aircraft reporting "ground"
 #define SHOW_CALLSIGN        1       // callsign next to each target

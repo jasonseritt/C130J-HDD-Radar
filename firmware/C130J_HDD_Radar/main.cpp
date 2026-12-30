@@ -333,13 +333,16 @@ static bool wifiSetup(bool forcePortal) {
 }
 
 // ---------- Arduino ----------
+const char* g_resetWhy = "?";             // why the unit last restarted (INFO page)
+
 void setup() {
   Serial.begin(115200);
   {
     static const char* why[] = { "unknown", "power-on", "external", "software", "PANIC (crash)", "interrupt watchdog",
                                  "task watchdog", "other watchdog", "deep sleep", "brownout (power dip)", "SDIO" };
     int r = (int)esp_reset_reason();
-    Serial.printf("\n[boot] reset reason: %s\n", r >= 0 && r < 11 ? why[r] : "?");
+    g_resetWhy = r >= 0 && r < 11 ? why[r] : "?";
+    Serial.printf("\n[boot] reset reason: %s\n", g_resetWhy);
   }
   boardDetect();                      // before tft.init(): which CYD is this? backlight on
   tft.init();

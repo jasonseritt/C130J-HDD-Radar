@@ -286,7 +286,11 @@ static void drawInfo() {
 #endif
   uint32_t up = millis() / 1000;
   char ut[24]; snprintf(ut, sizeof ut, "%lud %luh %lum", (unsigned long)(up / 86400), (unsigned long)(up / 3600 % 24), (unsigned long)(up / 60 % 60));
-  infoLine(y, "UP", ut); y += dy;
+  {                                              // uptime, and why it last restarted (amber if a crash)
+    bool bad = strstr(g_resetWhy, "PANIC") || strstr(g_resetWhy, "watchdog") || strstr(g_resetWhy, "brownout");
+    const char* why = strstr(g_resetWhy, "PANIC") ? "crash" : strstr(g_resetWhy, "brownout") ? "power dip" : g_resetWhy;
+    infoLine(y, "UP", strcmp(why, "?") ? String(ut) + " since " + why : String(ut), bad ? C_AMBER : C_WHITE); y += dy;
+  }
   infoLine(y, "MEM", String(ESP.getFreeHeap() / 1024) + " KB free" +
 #if BOARD_WS35
            ", PSRAM " + String(ESP.getFreePsram() / 1024) + " KB"

@@ -1,1 +1,1 @@
-New power-up page: solid colour bars, self-test sequence outside December.
+Runways near you on the radar. Callsigns no longer overlap in busy traffic. Touch calibration no longer waits forever, and a power loss mid-update no longer skips that update.
