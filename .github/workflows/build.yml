@@ -137,6 +137,9 @@ jobs:
           cp case/ws35/stl/CMDU35_shell.stl case/ws35/stl/CMDU35_lid.stl case/ws35/stl/CMDU35_stand.stl _site/downloads/
           (cd case/step && zip -q ../../_site/downloads/C130J_HDD_Radar_STEP.zip *.step)
           (cd case/ws35/step && zip -q ../../../_site/downloads/CMDU35_case_STEP.zip *.step)
+          # still built, though no longer listed, so links already shared keep working
+          (cd case/stl && zip -q ../../_site/downloads/C130J_HDD_Radar_STL.zip *.stl)
+          (cd case/ws35/stl && zip -q ../../../_site/downloads/CMDU35_case_STL.zip *.stl)
           sed -i "s/@VERSION_WS35@/$W/g; s/@VERSION@/$V/g" _site/index.html
           # New addresses every build, so browsers never flash a cached older firmware
           sed -i "s#manifest=\"manifest.json\"#manifest=\"manifest.json?b=$GITHUB_RUN_NUMBER\"#" _site/index.html
