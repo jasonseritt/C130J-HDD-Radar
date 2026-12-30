@@ -318,11 +318,13 @@ static void drawCross(int x, int y, uint16_t c) {
   tft.drawCircle(x, y, 5, c);
 }
 
-// Wait for a press, average it, wait for release.
-static void waitTap(uint16_t& ax, uint16_t& ay) {
+// Wait for a press, average it, wait for release. Gives up (false) once millis() passes
+// `deadline`, whether nobody taps (unit left on the tree) or a press never lets go.
+static bool waitTap(uint16_t& ax, uint16_t& ay, uint32_t deadline) {
   uint16_t rx, ry;
+  auto late = [&] { return (int32_t)(millis() - deadline) > 0; };
   for (;;) {
-    while (!readResistiveRaw(rx, ry)) delay(10);
+    while (!readResistiveRaw(rx, ry)) { if (late()) return false; delay(10); }
     delay(60);                                    // let the press settle
     uint32_t sx = 0, sy = 0; int n = 0;
     for (int i = 0; i < 16; i++) {
@@ -330,8 +332,12 @@ static void waitTap(uint16_t& ax, uint16_t& ay) {
       delay(8);
     }
     uint32_t t = millis();
-    while (millis() - t < 150) { if (readResistiveRaw(rx, ry)) t = millis(); delay(10); }   // release
-    if (n >= 8) { ax = sx / n; ay = sy / n; return; }
+    while (millis() - t < 150) {                    // release
+      if (readResistiveRaw(rx, ry)) t = millis();
+      if (late()) return false;
+      delay(10);
+    }
+    if (n >= 8) { ax = sx / n; ay = sy / n; return true; }
   }
 }
 
@@ -403,9 +409,19 @@ void boardCalibrate() {
       delay(10);
     }
   }
+  const uint32_t deadline = millis() + CAL_TIMEOUT_S * 1000UL;   // one limit for all three points
   for (int i = 0; i < 3; i++) {
     drawCross(P[i][0], P[i][1], C_CYAN);
-    waitTap(rx[i], ry[i]);
+    if (!waitTap(rx[i], ry[i], deadline)) {         // nobody there, or stuck: carry on with defaults
+      Serial.println("[touch] calibration skipped: no taps, or a press that never released");
+      tft.fillScreen(C_BLACK);
+      tft.setTextColor(C_AMBER, C_BLACK);
+      tft.drawString("CALIBRATION SKIPPED", 120, 150, 2);
+      tft.setTextColor(C_WHITE, C_BLACK);
+      tft.drawString("Asks again next power-up", 120, 172, 2);
+      delay(1500);
+      return;
+    }
     drawCross(P[i][0], P[i][1], C_GRAY);
     Serial.printf("[touch] cal point %d raw %u,%u\n", i, rx[i], ry[i]);
   }

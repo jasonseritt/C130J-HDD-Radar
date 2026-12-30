@@ -315,8 +315,7 @@ static void drawWarnAreas() {
 }
 #endif
 
-static void drawRunways() {
-  if (!g_set.rwy) return;
+static void drawRunways() {                           // always on (no menu switch)
   int n; const RwyNm* r = rwyNearby(g_set.lat, g_set.lon, n);
   float lim = g_set.rangeNm * 1.2f;                   // the box never reaches past this
   for (int i = 0; i < n; i++) {
@@ -326,7 +325,11 @@ static void drawRunways() {
     projectNE(w.n0, w.e0, x0, y0);
     projectNE(w.n1, w.e1, x1, y1);
     if (!clipSeg(x0, y0, x1, y1)) continue;
+#if BOARD_WS35
     spr.drawBar(x0, y0, x1, y1, 1.2f, C_RWY);      // ~1 panel px centreline
+#else
+    spr.drawLine(lroundf(x0), lroundf(y0), lroundf(x1), lroundf(y1), C_RWY);
+#endif
   }
 }
 #endif
